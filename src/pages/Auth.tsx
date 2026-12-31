@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { plates, restaurants } from '../data'
 import { useStore } from '../lib/store'
-import { btn, cx, Field, isEmail, Plate, ThemeButton, Tick } from '../components/ui'
+import { btn, cx, Field, isEmail, isPhone, Plate, ThemeButton, Tick } from '../components/ui'
 import { Toast } from '../components/shell'
 import { Logo } from '../components/logo'
 
@@ -19,7 +19,6 @@ const copy = {
   forgot: { title: 'Forgot it? Happens', sub: 'Tell us your email and we will send a link to set a new password.', cta: 'Send the link', shot: plates.bowl, line: 'Take a breath.\nHave some salad.' },
 }
 const isLong = (v: string) => (v.length < 8 ? `${8 - v.length} more ${v.length === 7 ? 'character' : 'characters'} needed.` : undefined)
-const isPhone = (v: string) => (v.replace(/\D/g, '').length === 11 ? undefined : 'A phone number here has 11 digits.')
 
 export default function Auth({ mode }: { mode: keyof typeof copy }) {
   const c = copy[mode]
@@ -29,6 +28,7 @@ export default function Auth({ mode }: { mode: keyof typeof copy }) {
   const [keep, setKeep] = useState(true)
   const [sent, setSent] = useState(false)
   const [pass, setPass] = useState('')
+  useEffect(() => { document.title = `${{ login: 'Log in', signup: 'Sign up', forgot: 'New password' }[mode]} | FOODZY`; window.scrollTo({ top: 0, behavior: 'instant' }) }, [mode])
   const strength = Math.min(4, [pass.length >= 8, /[A-Z]/.test(pass), /\d/.test(pass), /[^\w\s]/.test(pass)].filter(Boolean).length)
   const submit = (e: FormEvent) => { e.preventDefault(); if (mode === 'forgot') return setSent(true); setSignedIn(true); say(mode === 'login' ? 'Welcome back' : 'Your account is ready'); go('/') }
   return (

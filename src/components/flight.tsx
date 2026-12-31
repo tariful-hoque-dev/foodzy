@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronsDown, Rocket } from 'lucide-react'
 import { plates } from '../data'
 import { createCity, ease, LEGS, looks, type City } from '../lib/city'
@@ -44,7 +44,7 @@ function Fly({ onFail }: { onFail: () => void }) {
     const step = (now: number) => { const t = Math.min(1, Math.max(0, (now - t0) / ms)); scrollTo({ top: top + len * (from + (1 - from) * (t * 0.8 + 0.2 * t * t * (3 - 2 * t))), behavior: 'instant' }); if (t < 1) auto.current = requestAnimationFrame(step); else off() }
     addEventListener('wheel', off, { passive: true }); addEventListener('touchstart', off, { passive: true }); addEventListener('keydown', off); auto.current = requestAnimationFrame(step)
   }
-  useEffect(() => () => cancelAnimationFrame(auto.current), [])
+  useLayoutEffect(() => () => cancelAnimationFrame(auto.current), []) // before the next page takes its place, so it never inherits the ride
 
   useEffect(() => {
     const el = root.current!, box = stage.current!

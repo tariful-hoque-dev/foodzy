@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { ArrowLeft, ArrowRight, ChevronDown, EllipsisVertical, MapPin, Search, Share, Smartphone } from 'lucide-react'
-import { categories, dishById, dishes, plates, restaurants, restById, sampleReviews, shots, taka, type CategoryId } from '../data'
+import { categories, dishById, dishes, plates, restaurants, restById, sampleReviews, searchPath, shots, taka, type CategoryId } from '../data'
 import { useStore } from '../lib/store'
 import { AddButton, DishCard, DishThumb, Mark, Price, RestaurantCard } from '../components/cards'
 import { Promos } from '../components/promos'
@@ -20,7 +20,7 @@ const table = [
 function HeroSearch() {
   const { place, setPanel } = useStore()
   const go = useNavigate()
-  const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q') ?? '').trim(); go(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore') }
+  const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); go(searchPath(String(new FormData(e.currentTarget).get('q') ?? ''))) }
   return (
     <form role="search" onSubmit={submit} className="flex items-center rounded-full bg-card p-1.5 shadow-lift md:p-2">
       <button type="button" onClick={() => setPanel('place')} className="hidden min-h-14 max-w-[210px] shrink-0 items-center gap-3 rounded-full pr-4 pl-5 text-left transition hover:bg-cream xl:flex">
@@ -256,7 +256,7 @@ function AppPromo() {
 }
 
 const OffersBlock = () => (
-  <section className="wrap py-14 md:py-24"><SectionHead title="Special offers" sub="Tap a code to put it on your next order." to="/offers" link="All offers" /><Promos /></section>
+  <section className="wrap py-14 md:py-24"><SectionHead title="Special offers" sub="Tap one to copy it. FOODZY20 goes straight on your cart." to="/offers" link="All offers" /><Promos /></section>
 )
 
 export default function Home() {

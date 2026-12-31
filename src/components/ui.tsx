@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent as KeyPress, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check, Heart, Minus, Plus, Star, Trash2, X } from 'lucide-react'
 import type { PlateShot } from '../data'
-import { useStore } from '../lib/store'
+import { MAX_QTY, useStore } from '../lib/store'
 import { flipTheme, useTheme } from '../lib/theme'
 import { Hat } from './logo'
 
@@ -103,9 +103,17 @@ export function Stepper({ qty, onChange, small, removable }: { qty: number; onCh
         {removable && qty === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
       </button>
       <span className="num w-7 text-center" aria-live="polite">{qty}</span>
-      <button type="button" className={b} aria-label="One more" onClick={() => onChange(qty + 1)}><Plus className="size-4" /></button>
+      <button type="button" className={b} aria-label="One more" disabled={qty >= MAX_QTY} onClick={() => onChange(qty + 1)}><Plus className="size-4" /></button>
     </div>
   )
+}
+
+/** Arrow keys for a row of tabs or radio buttons: moves to the next one and picks it. */
+export const arrows = (e: KeyPress<HTMLElement>) => {
+  const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key]
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role=radio],[role=tab]')], at = all.indexOf(document.activeElement as HTMLElement)
+  if (!step || at < 0) return
+  e.preventDefault(); const next = all[(at + step + all.length) % all.length]; next.focus(); next.click()
 }
 
 /* ---------- Small pieces ---------- */
@@ -146,18 +154,25 @@ export function Tick({ on, round }: { on: boolean; round?: boolean }) {
 export function Field({ label, hint, className, check, onBlur, onChange, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; check?: (v: string) => string | undefined }) {
   const id = useId()
   const [error, setError] = useState<string>()
+  const why = (v: string) => (v && p.required && !v.trim() ? `${label} is needed here.` : (v && check?.(v)) || '')
   return (
     <div className={className}>
       <div className="mb-1.5 flex justify-between gap-3 text-[15px]"><label htmlFor={id} className="font-semibold">{label}</label>{hint}</div>
-      <input id={id} ref={(el) => el?.setCustomValidity((el.value && check?.(el.value)) || '')} className="field" aria-invalid={!!error} aria-describedby={error ? id + 'e' : undefined}
-        onBlur={(e) => { if (e.target.value) setError(check?.(e.target.value)); onBlur?.(e) }}
-        onInvalid={(e) => { e.preventDefault(); const t = e.currentTarget; setError(t.value ? check?.(t.value) ?? t.validationMessage : `${label} is needed here.`); if (t.form?.querySelector(':invalid') === t) t.focus() }}
-        onChange={(e) => { e.target.setCustomValidity((e.target.value && check?.(e.target.value)) || ''); setError(undefined); onChange?.(e) }} {...p} />
+      <input id={id} ref={(el) => el?.setCustomValidity(why(el.value))} className="field" aria-invalid={!!error} aria-describedby={error ? id + 'e' : undefined}
+        onBlur={(e) => { if (e.target.value) setError(why(e.target.value) || undefined); onBlur?.(e) }}
+        onInvalid={(e) => { e.preventDefault(); const t = e.currentTarget; setError(t.value ? why(t.value) || t.validationMessage : `${label} is needed here.`); if (t.form?.querySelector(':invalid') === t) t.focus() }}
+        onChange={(e) => { e.target.setCustomValidity(why(e.target.value)); setError(undefined); onChange?.(e) }} {...p} />
       {error && <p id={id + 'e'} role="alert" className="mt-1.5 text-sm font-medium text-alert">{error}</p>}
     </div>
   )
 }
 export const isEmail = (v: string) => (/^\S+@\S+\.\S+$/.test(v) ? undefined : 'That does not look like an email. Try name@example.com.')
+
+/** Bangladeshi mobile numbers, with or without +88, in English or Bangla digits. */
+export const isPhone = (v: string) => {
+  const n = v.replace(/[০-৯]/g, (c) => String(c.charCodeAt(0) - 0x9e6)).replace(/[\s().-]/g, '').replace(/^\+?88(?=0)/, '')
+  return !/^\d{11}$/.test(n) ? 'A phone number here has 11 digits.' : /^01[3-9]/.test(n) ? undefined : 'A mobile number here starts with 013 to 019.'
+}
 
 export function Toggle({ label, note, start }: { label: string; note: string; start?: boolean }) {
   const [on, setOn] = useState(!!start)
@@ -169,13 +184,16 @@ export function Toggle({ label, note, start }: { label: string; note: string; st
   )
 }
 
-export const Empty = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
+export const Empty = ({ title, text, top, children }: { title: string; text: string; top?: boolean; children?: ReactNode }) => {
+  const H = top ? 'h1' : 'h2'
+  return (
   <div className="paper-print grid justify-items-center rounded-[28px] bg-cream px-6 py-16 text-center md:py-24">
     <span className="grid size-24 place-items-center rounded-full bg-card text-brand shadow-card"><Hat className="w-14" /></span>
-    <h2 className="display mt-6 text-[30px] md:text-[38px]">{title}</h2><p className="mt-3 max-w-[38ch] text-ink-soft">{text}</p>
+    <H className="display mt-6 text-[30px] md:text-[38px]">{title}</H><p className="mt-3 max-w-[38ch] text-ink-soft">{text}</p>
     {children && <div className="mt-7 flex flex-wrap justify-center gap-3">{children}</div>}
   </div>
-)
+  )
+}
 
 /** Shown while a page's code is on its way. */
 export const PageSkeleton = () => (
@@ -187,7 +205,7 @@ export const PageSkeleton = () => (
 
 /* ---------- Dialogs ---------- */
 export function Sheet({ open, onClose, title, side, bare, children, foot }: { open: boolean; onClose: () => void; title: string; side?: 'right' | 'top'; bare?: boolean; children: ReactNode; foot?: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useRef<HTMLDialogElement>(null), from = useRef<EventTarget>(null)
   useEffect(() => {
     const el = ref.current!
     if (!open) { if (el.open) el.close(); return }
@@ -196,13 +214,13 @@ export function Sheet({ open, onClose, title, side, bare, children, foot }: { op
     return () => { document.documentElement.style.overflow = '' }
   }, [open])
   return (
-    <dialog ref={ref} className="sheet" data-side={side} aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" data-side={side} aria-label={title} onClose={onClose} onPointerDown={(e) => { from.current = e.target }} onClick={(e) => e.target === ref.current && from.current === ref.current && onClose()}>
       {!side && <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line sm:hidden" />}
       {!bare && <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-3 sm:px-7 sm:pt-6">
         <h2 className="display text-[26px]">{title}</h2>
         <IconButton label="Close" onClick={onClose} className="-mr-2"><X className="size-5" /></IconButton>
       </div>}
-      <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain', !bare && 'px-5 pb-6 sm:px-7')}>{children}</div>
+      <div className={cx('min-h-0 flex-auto overflow-y-auto overscroll-contain', !bare && 'px-5 pb-6 sm:px-7')}>{children}</div>
       {foot && <div className="shrink-0 border-t border-line px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:px-7">{foot}</div>}
     </dialog>
   )
@@ -219,7 +237,7 @@ export function Dropdown({ label, trigger, className, panelClass, children }: { 
     return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc) }
   }, [open])
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative" onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>{trigger}</button>
       <div className={cx('absolute top-[calc(100%+10px)] right-0 z-50 min-w-60 origin-top-right rounded-card border border-line bg-card p-2 shadow-lift transition duration-200', open ? 'visible opacity-100' : 'invisible -translate-y-2 scale-[.97] opacity-0', panelClass)}>
         {children(() => setOpen(false))}

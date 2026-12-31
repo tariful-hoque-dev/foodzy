@@ -1,6 +1,6 @@
-import { useSearchParams } from 'react-router-dom'
 import { ArrowUpDown, Check, ChevronDown, Search } from 'lucide-react'
-import { categories, plates, restaurants, type Restaurant } from '../data'
+import { categories, hit, plates, restaurants, restText, type Restaurant } from '../data'
+import { useParam } from '../lib/nav'
 import { RestaurantCard } from '../components/cards'
 import { DHAKA_AREAS, DHAKA_PLACES } from '../lib/dhaka'
 import { Button, Chip, Cta, cx, Dropdown, Empty, menuItem, Plate, Segments } from '../components/ui'
@@ -27,12 +27,11 @@ const DhakaStrip = () => (
 )
 
 export default function Restaurants() {
-  const [params, setParams] = useSearchParams()
-  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
+  const [params, set, setParams] = useParam()
   const show = (params.get('show') ?? '').split(',').filter(Boolean)
-  const cat = params.get('cat'), q = params.get('q') ?? '', sort = (params.get('sort') ?? 'near') as Sort
+  const cat = categories.find((c) => c.id === params.get('cat'))?.id, q = params.get('q') ?? '', sort = (Object.keys(sorts) as Sort[]).find((s) => s === params.get('sort')) ?? 'near'
   const flip = (id: string) => set('show', (show.includes(id) ? show.filter((x) => x !== id) : [...show, id]).join(',') || null)
-  const list = restaurants.filter((r) => (!cat || r.cats.includes(cat as never)) && quick.every((t) => !show.includes(t.id) || t.test(r)) && [r.name, r.area, ...r.cuisines].join(' ').toLowerCase().includes(q.toLowerCase())).sort(by[sort] ?? by.near)
+  const list = restaurants.filter((r) => (!cat || r.cats.includes(cat)) && quick.every((t) => !show.includes(t.id) || t.test(r)) && hit(q, restText(r))).sort(by[sort])
   return (
     <div className="pb-28 md:pb-24">
       <section className="relative overflow-hidden bg-night text-white">

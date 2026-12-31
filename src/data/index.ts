@@ -108,10 +108,10 @@ export const dishes: Dish[] = [
   d('rainbow-bowl', 'Rainbow chickpea bowl', 'healthy', 'shobuj-bowl', 330, 4.6, 720, 380, '1512621776951-a57141f2eefd', 'Avocado, chickpea, greens', 'A bowl that looks like the vegetable stall and tastes like someone dressed it well.', 'Chickpea, Avocado, Cherry tomato, Red cabbage, Sweet potato, Lemon', { veg: true }),
   d('salmon-bowl', 'Warm salmon grain bowl', 'healthy', 'shobuj-bowl', 460, 4.7, 540, 450, '1546069901-ba9599a7e63c', 'Salmon, egg, crunchy greens', 'Warm salmon over grains, with soft egg, greens and a sesame dressing.', 'Salmon, Brown rice, Egg, Lettuce, Sweetcorn, Red cabbage', { was: 540, tag: '15% off' }),
   d('walnut-salad', 'Walnut and feta salad', 'healthy', 'shobuj-bowl', 310, 4.5, 360, 340, '1540189549336-e6e99c3679fe', 'Feta, walnut, red onion', 'Curly greens, salty feta and toasted walnuts, dressed at the last second.', 'Lettuce, Feta, Walnut, Red onion, Carrot, Olive oil', { veg: true }),
-  d('chocolate-cake', 'Dark chocolate drip cake', 'dessert', 'mishti-crumb', 290, 4.9, 1580, 520, '1578985545062-69928b1d9587', 'One generous slice', 'Three layers, dark ganache and a slice size nobody complains about.', 'Dark chocolate, Butter, Egg, Flour, Cream', { tag: 'Best seller' }),
-  d('raspberry-slice', 'Raspberry cream slice', 'dessert', 'mishti-crumb', 320, 4.7, 610, 410, '1565958011703-44f9829ba187', 'Light sponge, sharp berries', 'Vanilla sponge, soft cream and raspberries sharp enough to keep it honest.', 'Raspberry, Cream, Flour, Egg, Vanilla'),
-  d('sundae', 'Brownie fudge sundae', 'dessert', 'mishti-crumb', 260, 4.6, 920, 580, '1563805042-7684c019e1cb', 'Packed in an ice sleeve', 'Brownie, vanilla ice cream and hot fudge, packed cold with the fudge on the side.', 'Vanilla ice cream, Brownie, Fudge, Cream'),
-  d('donuts', 'Glazed donuts, box of 3', 'dessert', 'mishti-crumb', 240, 4.6, 1330, 690, '1551024601-bec78aea704b', 'Dark glaze, too many sprinkles', 'Three pillowy rings, two glazes and an unreasonable number of sprinkles.', 'Flour, Butter, Dark chocolate, Sugar, Milk'),
+  d('chocolate-cake', 'Dark chocolate drip cake', 'dessert', 'mishti-crumb', 290, 4.9, 1580, 520, '1578985545062-69928b1d9587', 'One generous slice', 'Three layers, dark ganache and a slice size nobody complains about.', 'Dark chocolate, Butter, Egg, Flour, Cream', { veg: true, tag: 'Best seller' }),
+  d('raspberry-slice', 'Raspberry cream slice', 'dessert', 'mishti-crumb', 320, 4.7, 610, 410, '1565958011703-44f9829ba187', 'Light sponge, sharp berries', 'Vanilla sponge, soft cream and raspberries sharp enough to keep it honest.', 'Raspberry, Cream, Flour, Egg, Vanilla', { veg: true }),
+  d('sundae', 'Brownie fudge sundae', 'dessert', 'mishti-crumb', 260, 4.6, 920, 580, '1563805042-7684c019e1cb', 'Packed in an ice sleeve', 'Brownie, vanilla ice cream and hot fudge, packed cold with the fudge on the side.', 'Vanilla ice cream, Brownie, Fudge, Cream', { veg: true }),
+  d('donuts', 'Glazed donuts, box of 3', 'dessert', 'mishti-crumb', 240, 4.6, 1330, 690, '1551024601-bec78aea704b', 'Dark glaze, too many sprinkles', 'Three pillowy rings, two glazes and an unreasonable number of sprinkles.', 'Flour, Butter, Dark chocolate, Sugar, Milk', { veg: true }),
   d('pancakes', 'Honey pancake stack', 'dessert', 'cha-ghor', 280, 4.6, 870, 640, '1567620905732-2d1ec7ab7445', 'Ten thin ones, warm honey', 'A tall stack with butter between the layers and honey poured over at the door of the kitchen.', 'Flour, Egg, Milk, Honey, Butter', { veg: true }),
   d('mango-cooler', 'Green mango cooler', 'drink', 'cha-ghor', 140, 4.7, 2300, 160, '1546173159-315724a31696', 'Mango, lime, black salt', 'Sweet, sour and salty, over a lot of ice.', 'Mango, Lime, Black salt, Mint', { veg: true }),
   d('lemon-tea', 'Iced lemon tea', 'drink', 'cha-ghor', 110, 4.5, 1420, 90, '1556679343-c7306c1976bc', 'Strong tea, too much lime', 'Black tea brewed strong, chilled fast and finished with lime.', 'Black tea, Lime, Honey, Ice', { veg: true }),
@@ -133,7 +133,7 @@ export const optionsFor: Record<CategoryId, OptionGroup[]> = {
   japanese: [spice, extras(['Soft egg', 50], ['Pickled ginger', 30], ['Miso soup', 90])],
   fastfood: [size('Regular', 'Family pack', 190), extras(['Garlic dip', 25], ['Tamarind chutney', 15], ['Extra green chilli', 0])],
   healthy: [size('Regular', 'Large', 90), extras(['Grilled chicken', 110], ['Feta', 70], ['Seeds and nuts', 40])],
-  dessert: [size('Single', 'Box of two', 230), extras(['Vanilla scoop', 60], ['Birthday candle', 20])],
+  dessert: [size('Regular', 'For two', 230), extras(['Vanilla scoop', 60], ['Birthday candle', 20])],
   drink: [size('350 ml', '500 ml', 50), { id: 'ice', title: 'Ice', hint: 'Choose 1', choices: [{ name: 'Less ice', add: 0 }, { name: 'Normal', add: 0 }] }],
 }
 
@@ -169,3 +169,20 @@ export const pastOrders = [
 export const dishById = (id: string) => dishes.find((x) => x.id === id)!
 export const restById = (id: string) => restaurants.find((x) => x.id === id)!
 export const taka = (n: number) => `৳${Math.round(n).toLocaleString('en-US')}`
+
+/** The choices a dish comes with when nobody changes anything. */
+export const usualPicks = (d: Dish) => optionsFor[d.cat].filter((g) => !g.multi).map((g) => g.choices[g.id === 'spice' || g.id === 'ice' ? 1 : 0].name)
+
+/* ---------- Search ---------- */
+/** Evens out case, spaces and the many ways people spell biriyani and kacchi. */
+export const plain = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim().replace(/\bbri(?=y|a)/g, 'biri').replace(/ry/g, 'riy').replace(/ria/g, 'riya').replace(/(?:ch|c)ch/g, 'ch')
+/** True when every word of the search is somewhere in the text. */
+export const hit = (q: string, text: string) => { const t = plain(text); return plain(q).split(' ').every((w) => t.includes(w)) }
+export const dishText = (x: Dish) => [x.name, x.blurb, restById(x.rest).name, restById(x.rest).area, categories.find((c) => c.id === x.cat)!.name, ...x.ingredients].join(' ')
+export const restText = (r: Restaurant) => [r.name, r.area, ...r.cuisines].join(' ')
+/** The page that has results for a search. */
+export const searchPath = (q: string) => {
+  const s = encodeURIComponent(q.trim())
+  if (!s) return '/explore'
+  return !dishes.some((x) => hit(q, dishText(x))) && restaurants.some((r) => hit(q, restText(r))) ? `/restaurants?q=${s}` : `/explore?q=${s}`
+}

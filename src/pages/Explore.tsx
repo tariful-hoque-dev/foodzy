@@ -1,31 +1,30 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowUpDown, Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
-import { categories, dishes, restById, shots, taka, type CategoryId, type Dish } from '../data'
+import { categories, dishes, dishText, hit, restById, shots, taka, type Dish } from '../data'
+import { useParam } from '../lib/nav'
 import { DishCard, DishFeature } from '../components/cards'
-import { Button, Chip, cx, Dropdown, Empty, menuItem, Photo, Sheet, Tick } from '../components/ui'
+import { arrows, btn, Button, Chip, cx, Dropdown, Empty, menuItem, Photo, Sheet, Tick } from '../components/ui'
 
 const sorts = { recommended: 'Recommended', popular: 'Most ordered', rating: 'Highest rated', low: 'Price, low to high', high: 'Price, high to low' }
 type Sort = keyof typeof sorts
 const by: Record<Sort, (a: Dish, b: Dish) => number> = { recommended: () => 0, popular: (a, b) => b.sold - a.sold, rating: (a, b) => b.rating - a.rating, low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price }
-const MAX = 1500
+const MIN = 80, MAX = 1500
 
 export default function Explore() {
-  const [params, setParams] = useSearchParams()
+  const [params, set, setParams] = useParam()
   const [sheet, setSheet] = useState(false)
-  const cat = params.get('cat') as CategoryId | null
+  // the address can hold anything, so only values this page knows count
+  const active = categories.find((c) => c.id === params.get('cat')), cat = active?.id ?? null
   const q = params.get('q') ?? ''
-  const sort = (params.get('sort') ?? 'recommended') as Sort
-  const max = Number(params.get('max')) || MAX
-  const min = Number(params.get('rating')) || 0
+  const sort = (Object.keys(sorts) as Sort[]).find((s) => s === params.get('sort')) ?? 'recommended'
+  const max = Math.min(MAX, Math.max(MIN, Number(params.get('max')) || MAX))
+  const min = [4.5, 4.7, 4.9].find((r) => r === Number(params.get('rating'))) ?? 0
   const veg = params.get('veg') === '1', fast = params.get('fast') === '1', deal = params.get('deal') === '1'
-  const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true, preventScrollReset: true })
-  const active = categories.find((c) => c.id === cat)
 
   const list = useMemo(() => {
-    const t = q.trim().toLowerCase()
     return dishes.filter((d) => (!cat || d.cat === cat) && d.price <= max && d.rating >= min && (!veg || d.veg) && (!deal || d.was) && (!fast || restById(d.rest).mins[1] <= 30)
-      && (!t || [d.name, d.blurb, restById(d.rest).name, categories.find((c) => c.id === d.cat)!.name, ...d.ingredients].join(' ').toLowerCase().includes(t))).sort(by[sort] ?? by.recommended)
+      && hit(q, dishText(d))).sort(by[sort])
   }, [cat, q, sort, max, min, veg, fast, deal])
 
   useEffect(() => { document.querySelector('[role=tab][aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [cat])
@@ -39,7 +38,7 @@ export default function Explore() {
     <div className="space-y-7">
       <div>
         <p className="flex items-baseline justify-between font-bold">Price up to<span className="num text-xl">{taka(max)}</span></p>
-        <input type="range" aria-label="Maximum price" min={80} max={MAX} step={10} value={max} style={{ '--fill': `${((max - 80) / (MAX - 80)) * 100}%` } as CSSProperties} onChange={(e) => set('max', +e.target.value >= MAX ? null : e.target.value)} />
+        <input type="range" aria-label="Maximum price" min={MIN} max={MAX} step={10} value={max} style={{ '--fill': `${((max - MIN) / (MAX - MIN)) * 100}%` } as CSSProperties} onChange={(e) => set('max', +e.target.value >= MAX ? null : e.target.value)} />
       </div>
       <fieldset><legend className="mb-2.5 font-bold">Rating</legend>
         <div className="grid grid-cols-4 gap-1.5">{[0, 4.5, 4.7, 4.9].map((r) => <Chip key={r} on={min === r} onClick={() => set('rating', r ? String(r) : null)} className="justify-center !px-0">{r ? `${r}+` : 'Any'}</Chip>)}</div>
@@ -60,9 +59,9 @@ export default function Explore() {
             <input type="search" aria-label="Search dishes, ingredients or restaurants" placeholder="Dish, ingredient or restaurant" value={q} onChange={(e) => set('q', e.target.value || null)} className="field !min-h-14 !rounded-full !pr-12 !pl-13" />
             {q && <button type="button" aria-label="Clear search" onClick={() => set('q', null)} className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-full hover:bg-cream"><X className="size-5" /></button>}</div>
         </div>
-        <div className="wrap max-md:!px-0"><div role="tablist" aria-label="Food categories" className="scroll-x mt-5 gap-1 max-md:px-3 md:mt-9 md:-ml-3">
+        <div className="wrap max-md:!px-0"><div role="tablist" onKeyDown={arrows} aria-label="Food categories" className="scroll-x mt-5 gap-1 max-md:px-3 md:mt-9 md:-ml-3">
           {[{ id: null, name: 'All food', photo: shots.brunch, focus: '50%' }, ...categories].map((c) => { const on = c.id === cat; return (
-            <button key={c.name} type="button" role="tab" aria-selected={on} onClick={() => set('cat', c.id)} className="group relative flex w-[88px] flex-col items-center px-1 pb-4 text-center md:w-[108px]">
+            <button key={c.name} type="button" role="tab" tabIndex={on ? 0 : -1} aria-selected={on} onClick={() => set('cat', c.id)} className="group relative flex w-[88px] flex-col items-center px-1 pb-4 text-center md:w-[108px]">
               <span className={cx('rounded-full border-[3px] p-[3px] transition', on ? 'border-brand' : 'border-transparent group-hover:border-brand/40')}><Photo id={c.photo} alt="" sizes="76px" style={{ objectPosition: c.focus }} className="size-[58px] rounded-full md:size-[72px]" /></span>
               <span className={cx('mt-1.5 text-sm leading-tight', on ? 'font-bold' : 'font-medium text-ink-soft')}>{c.name}</span>
               <span className={cx('absolute inset-x-4 bottom-0 h-1 rounded-t-full bg-brand transition', on ? 'scale-x-100' : 'scale-x-0')} />
@@ -84,7 +83,7 @@ export default function Explore() {
           {list.length ? (
             <div key={`${cat}${sort}`} className="page grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{lead && <DishFeature dish={lead} />}{rest.map((d) => <DishCard key={d.id} dish={d} />)}</div>
           ) : (
-            <Empty title="Nothing on this plate" text="No dish matches that yet. Loosen a filter or try another word."><Button kind="dark" onClick={() => setParams({}, { replace: true })}>Show all food</Button></Empty>
+            <Empty title="Nothing on this plate" text="No dish matches that yet. Loosen a filter or try another word."><Button kind="dark" onClick={() => setParams({}, { replace: true })}>Show all food</Button>{q.trim() && <Link to={`/dhaka?q=${encodeURIComponent(q.trim())}`} className={btn('light')}>Look on the Dhaka map</Link>}</Empty>
           )}
         </div>
       </div>

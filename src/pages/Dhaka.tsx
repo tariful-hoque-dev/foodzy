@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, Clock, MapPin, Navigation, Search, X } from 'lucide-react'
+import { plain } from '../data'
+import { useParam } from '../lib/nav'
 import { DHAKA_AREAS, DHAKA_PLACES, hoursText, latLon, loadDhaka, openNow, type Dhaka as Data } from '../lib/dhaka'
 import { CityMap, type MapHandle } from '../components/citymap'
 import { btn, Button, cx, Empty, IconButton, Segments } from '../components/ui'
@@ -35,14 +36,14 @@ const GRID = 'grid items-start gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minm
 const picker = 'field !rounded-full appearance-none truncate !pr-11 text-base'
 
 function Finder({ data, head }: { data: Data; head: ReactNode }) {
-  const [params, setParams] = useSearchParams()
-  const set = (k: string, v: string | null) => setParams((p) => { const x = new URLSearchParams(p); if (v) x.set(k, v); else x.delete(k); return x }, { replace: true })
+  const [params, set, setParams] = useParam()
   const q = params.get('q') ?? '', area = data.areas.findIndex((a) => a[0] === params.get('area')), kind = data.kinds.indexOf(params.get('serves') ?? '')
   const [picked, setPicked] = useState<number | null>(null)
   const [limit, setLimit] = useState(PAGE)
-  const map = useRef<MapHandle>(null), list = useRef<HTMLUListElement>(null)
-  const text = useDeferredValue(q.trim().toLowerCase())
-  const show = useMemo(() => data.places.flatMap((p, i) => (area < 0 || p[3] === area) && (kind < 0 || p[5] & (1 << kind)) && (!text || `${p[0]} ${data.areas[p[3]][0]} ${p[6] ?? ''} ${data.types[p[4]]}`.toLowerCase().includes(text)) ? [i] : []), [data, area, kind, text])
+  const map = useRef<MapHandle>(null), list = useRef<HTMLUListElement>(null), frame = useRef<HTMLDivElement>(null)
+  const text = useDeferredValue(plain(q))
+  const words = useMemo(() => data.places.map((p) => plain(`${p[0]} ${data.areas[p[3]][0]} ${p[6] ?? ''} ${data.types[p[4]]}`)), [data])
+  const show = useMemo(() => data.places.flatMap((p, i) => (area < 0 || p[3] === area) && (kind < 0 || p[5] & (1 << kind)) && (!text || text.split(' ').every((w) => words[i].includes(w))) ? [i] : []), [data, area, kind, text])
   const perArea = useMemo(() => { const c = data.areas.map(() => 0); data.places.forEach((p) => c[p[3]]++); return c }, [data])
   const first = useRef(true)
   useEffect(() => {
@@ -53,7 +54,7 @@ function Finder({ data, head }: { data: Data; head: ReactNode }) {
   }, [show])
   const pick = (i: number, fromMap?: boolean) => {
     setPicked(i); const p = data.places[i]
-    if (!fromMap) map.current?.focus(p[1], p[2])
+    if (!fromMap) { map.current?.focus(p[1], p[2]); if (innerWidth < 1024) frame.current?.scrollIntoView({ block: 'center' }) }
     else { const at = show.indexOf(i); if (at >= limit) setLimit(at + 5); requestAnimationFrame(() => requestAnimationFrame(() => { const row = list.current?.querySelector<HTMLElement>(`[data-i="${i}"]`); if (row && innerWidth >= 1024) row.scrollIntoView({ block: 'nearest' }) })) }
   }
   const p = picked == null ? null : data.places[picked]
@@ -69,7 +70,7 @@ function Finder({ data, head }: { data: Data; head: ReactNode }) {
         </div>
       </div>
 
-      <div className="relative lg:sticky lg:top-26 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div ref={frame} className="relative lg:sticky lg:top-26 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <CityMap data={data} show={show.length === data.places.length ? undefined : show} picked={picked} onPick={(i) => pick(i, true)} handle={map} className="h-[46dvh] min-h-[320px] rounded-[28px] shadow-card lg:h-[calc(100dvh-150px)] lg:min-h-[480px]" />
         {p && (
           <div className="page absolute inset-x-3 bottom-3 rounded-[22px] bg-card p-4 shadow-lift md:inset-x-4 md:bottom-4 md:p-5" aria-live="polite">

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Bike, Clock, MapPin, Search } from 'lucide-react'
 import { categories, dishes, restaurants, taka, type Restaurant as Rest } from '../data'
+import { useBack } from '../lib/nav'
 import { useStore } from '../lib/store'
 import { Deal, DishCard, DishRow, Mark, RestaurantCard } from '../components/cards'
 import { cx, FavButton, IconButton, Photo, Rating, SectionHead } from '../components/ui'
@@ -13,7 +14,7 @@ export default function Restaurant() {
 }
 
 function Page({ r }: { r: Rest }) {
-  const go = useNavigate()
+  const back = useBack('/restaurants')
   const { setPanel } = useStore()
   const menu = dishes.filter((d) => d.rest === r.id)
   const top = [...menu].sort((a, b) => b.sold - a.sold).slice(0, 3)
@@ -31,7 +32,7 @@ function Page({ r }: { r: Rest }) {
       <div className="relative h-[260px] overflow-hidden md:h-[440px]">
         <Photo eager id={r.cover} alt={`Food from ${r.name}`} sizes="100vw" className="size-full" />
         <div className="absolute inset-0 hidden bg-linear-to-t from-night/60 to-transparent to-50% md:block" />
-        <div className="absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] flex gap-2 md:hidden"><IconButton label="Back" onClick={() => go(-1)} className="mr-auto shadow-card"><ArrowLeft className="size-5" /></IconButton><IconButton label="Search" onClick={() => setPanel('search')} className="shadow-card"><Search className="size-5" /></IconButton><FavButton id={r.id} name={r.name} /></div>
+        <div className="absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] flex gap-2 md:hidden"><IconButton label="Back" onClick={back} className="mr-auto shadow-card"><ArrowLeft className="size-5" /></IconButton><IconButton label="Search" onClick={() => setPanel('search')} className="shadow-card"><Search className="size-5" /></IconButton><FavButton id={r.id} name={r.name} /></div>
       </div>
       <div className="wrap">
         <div className="relative -mt-10 rounded-[32px] bg-card p-5 shadow-card md:-mt-32 md:p-9">

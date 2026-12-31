@@ -2,9 +2,11 @@ import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'r
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, Bike, Briefcase, Check, ChevronDown, Compass, Heart, House, LocateFixed, LogOut, MapPin, Menu, Search, SearchX, ShoppingBag, User, Users, X } from 'lucide-react'
-import { categories, dishById, dishes, person, places, restaurants, restById, taka } from '../data'
+import { categories, dishById, dishes, dishText, hit, places, plain, restaurants, restById, restText, searchPath, taka } from '../data'
 import { DHAKA_PLACES, loadDhaka, type Dhaka } from '../lib/dhaka'
+import { useBack, usePath, useScroll } from '../lib/nav'
 import { useStore } from '../lib/store'
+import Catch from './guard'
 import { btn, Button, cx, Dropdown, Field, IconButton, isEmail, menuItem, PageSkeleton, Photo, Rating, Sheet, Stepper, ThemeButton, Tick } from './ui'
 import { Badge, Hat, Logo } from './logo'
 import { DishThumb, Mark, Price } from './cards'
@@ -16,7 +18,7 @@ const links = [['/', 'Home'], ['/explore', 'Explore'], ['/restaurants', 'Restaur
 export function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { place, setPlace, say } = useStore()
   const [q, setQ] = useState('')
-  const list = places.filter((p) => (p.label + p.line).toLowerCase().includes(q.toLowerCase()))
+  const list = places.filter((p) => hit(q, `${p.label} ${p.line}`))
   return (
     <Sheet open={open} onClose={onClose} title="Deliver to">
       <div className="relative"><Search className="absolute top-[17px] left-4 size-5 text-mute" aria-hidden="true" /><input aria-label="Search your saved addresses" placeholder="Search your saved addresses" value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-12" /></div>
@@ -40,13 +42,13 @@ function SearchPanel() {
   const [q, setQ] = useState('')
   const open = panel === 'search'
   const close = () => setPanel(null)
-  const t = q.trim().toLowerCase()
-  const foods = t ? dishes.filter((d) => [d.name, d.blurb, ...d.ingredients].join(' ').toLowerCase().includes(t)).slice(0, 5) : []
-  const rests = t ? restaurants.filter((r) => [r.name, r.area, ...r.cuisines].join(' ').toLowerCase().includes(t)).slice(0, 3) : []
+  const t = plain(q)
+  const foods = t ? dishes.filter((d) => hit(q, dishText(d))).sort((a, b) => Number(hit(q, b.name)) - Number(hit(q, a.name))).slice(0, 5) : []
+  const rests = t ? restaurants.filter((r) => hit(q, restText(r))).slice(0, 3) : []
   const [city, setCity] = useState<Dhaka>()
   useEffect(() => { if (open) loadDhaka().then(setCity, () => {}) }, [open])
-  const real = t.length > 1 && city ? city.places.filter((p) => p[0].toLowerCase().includes(t)).sort((a, b) => Number(b[0].toLowerCase().startsWith(t)) - Number(a[0].toLowerCase().startsWith(t))) : []
-  const submit = (e: FormEvent) => { e.preventDefault(); close(); go(t ? `/explore?q=${encodeURIComponent(q.trim())}` : '/explore') }
+  const real = t.length > 1 && city ? city.places.filter((p) => hit(q, p[0])).sort((a, b) => Number(plain(b[0]).startsWith(t)) - Number(plain(a[0]).startsWith(t))) : []
+  const submit = (e: FormEvent) => { e.preventDefault(); close(); go(real.length && !foods.length && !rests.length ? `/dhaka?q=${encodeURIComponent(q.trim())}` : searchPath(q)) }
   return (
     <Sheet open={open} onClose={close} title="Search" side="top" bare>
       <div className="wrap max-w-[980px]! pt-4 pb-8 md:pt-8 md:pb-10">
@@ -94,11 +96,11 @@ function CartDrawer() {
 }
 
 function MenuDrawer() {
-  const { panel, setPanel, signedIn, setSignedIn } = useStore()
+  const { panel, setPanel, signedIn, setSignedIn, say } = useStore()
   const close = () => setPanel(null)
   return (
     <Sheet open={panel === 'menu'} onClose={close} title="Menu" side="right"
-      foot={signedIn ? <Button kind="line" className="w-full" onClick={() => { setSignedIn(false); close() }}><LogOut className="size-5" />Log out</Button> : <div className="grid grid-cols-2 gap-2"><Link to="/login" onClick={close} className={btn('line')}>Log in</Link><Link to="/signup" onClick={close} className={btn('dark')}>Sign up</Link></div>}>
+      foot={signedIn ? <Button kind="line" className="w-full" onClick={() => { setSignedIn(false); close(); say('You are logged out') }}><LogOut className="size-5" />Log out</Button> : <div className="grid grid-cols-2 gap-2"><Link to="/login" onClick={close} className={btn('line')}>Log in</Link><Link to="/signup" onClick={close} className={btn('dark')}>Sign up</Link></div>}>
       <nav aria-label="All pages"><ul className="space-y-1">{[...links, ['/dhaka', 'Dhaka map'], ['/track', 'Track your order'], ['/profile', 'Your profile']].map(([to, t]) => <li key={to}><NavLink to={to} end={to === '/'} onClick={close} className={({ isActive }) => cx('display flex min-h-14 items-center justify-between rounded-ctl px-4 text-[22px] transition', isActive ? 'bg-brand' : 'hover:bg-cream')}>{t}<ArrowRight className="size-5" /></NavLink></li>)}</ul></nav>
     </Sheet>
   )
@@ -109,9 +111,8 @@ const titles: Record<string, string> = { '/explore': 'Explore food', '/restauran
 const CountDot = ({ n, className }: { n: number; className?: string }) => n ? <span key={n} className={cx('num bump grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs', className)}>{n}</span> : null
 
 function Header() {
-  const { place, totals, setPanel, signedIn, setSignedIn, say } = useStore()
-  const { pathname } = useLocation()
-  const go = useNavigate()
+  const { place, totals, setPanel, signedIn, setSignedIn, say, me } = useStore()
+  const pathname = usePath(), back = useBack('/')
   const [down, setDown] = useState(false)
   useEffect(() => { const f = () => setDown(window.scrollY > 12); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const home = pathname === '/'
@@ -134,9 +135,9 @@ function Header() {
             <button type="button" data-cart onClick={() => setPanel('cart')} aria-label={`Open cart, ${totals.count} items`} className={btn('primary', '!gap-2.5 !px-4.5')}><ShoppingBag className="size-5" /><span key={totals.count} className="num bump">{totals.count}</span></button>
             <div className="hidden items-center gap-2 lg:flex">
               {signedIn ? (
-                <Dropdown label="Account menu" className="num grid size-12 place-items-center rounded-full bg-solid text-on-solid transition hover:bg-solid-hover" trigger="SR">
+                <Dropdown label="Account menu" className="num grid size-12 place-items-center rounded-full bg-solid text-on-solid transition hover:bg-solid-hover" trigger={me.name.trim()[0].toUpperCase()}>
                   {(close) => <>
-                    <div className="px-3.5 pt-2 pb-3"><p className="font-bold">{person.name}</p><p className="text-sm text-mute">{person.email}</p></div>
+                    <div className="px-3.5 pt-2 pb-3"><p className="font-bold">{me.name}</p><p className="text-sm text-mute">{me.email}</p></div>
                     <div className="border-t border-line pt-2">{([['/profile', User, 'Your profile'], ['/profile?tab=favourites', Heart, 'Favourites'], ['/track', Bike, 'Track order']] as const).map(([to, I, t]) => <Link key={to} to={to} onClick={close} className={menuItem}><I className="size-[18px] text-mute" />{t}</Link>)}
                       <button type="button" className={menuItem} onClick={() => { close(); setSignedIn(false); say('You are logged out') }}><LogOut className="size-[18px] text-mute" />Log out</button></div>
                   </>}
@@ -161,7 +162,7 @@ function Header() {
             </div>
           ) : (
             <div className="flex h-15 items-center gap-1 px-2">
-              <button type="button" aria-label="Back" onClick={() => (window.history.length > 1 ? go(-1) : go('/'))} className="grid size-11 place-items-center rounded-full active:bg-cream"><ArrowLeft className="size-6" /></button>
+              <button type="button" aria-label="Back" onClick={back} className="grid size-11 place-items-center rounded-full active:bg-cream"><ArrowLeft className="size-6" /></button>
               <span className="display flex-1 truncate text-[20px]">{titles[pathname] ?? 'Page not found'}</span>
               <ThemeButton className="!bg-transparent" />
               {!['/cart', '/checkout'].includes(pathname) && <IconButton label="Search" onClick={() => setPanel('search')} className="!bg-transparent"><Search className="size-[22px]" /></IconButton>}
@@ -175,7 +176,7 @@ function Header() {
 
 function BottomNav() {
   const { totals } = useStore()
-  const { pathname } = useLocation()
+  const pathname = usePath()
   if (pathname.startsWith('/food/') || pathname === '/cart' || pathname === '/checkout') return null
   const items = [['/', House, 'Home'], ['/explore', Compass, 'Explore'], ['/cart', ShoppingBag, 'Cart'], ['/track', Bike, 'Orders'], ['/profile', User, 'Profile']] as const
   return (
@@ -198,7 +199,7 @@ function BottomNav() {
 
 export function Toast() {
   const { toast, setPanel, hush } = useStore()
-  const { pathname } = useLocation()
+  const pathname = usePath()
   const high = pathname.startsWith('/food/') || pathname === '/cart' || ['/checkout', '/login', '/signup', '/forgot'].includes(pathname)
   return (
     <div role="status" className={cx('pointer-events-none fixed inset-x-4 z-50 flex justify-center md:inset-x-auto md:right-8 md:bottom-8', high ? 'bottom-28' : 'bottom-26')}>
@@ -254,22 +255,20 @@ function Footer() {
 }
 
 export function Shell() {
-  const { pathname, hash } = useLocation()
+  const { key } = useLocation(), pathname = usePath()
   const { panel, setPanel } = useStore()
-  useEffect(() => {
-    const el = hash && document.getElementById(hash.slice(1))
-    if (el) el.scrollIntoView(); else window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname, hash])
+  useScroll()
+  useEffect(() => setPanel(null), [key]) // Back while a panel is open closes it too
   useEffect(() => {
     const id = pathname.split('/')[2]
     const name = pathname.startsWith('/food/') ? dishById(id)?.name : pathname.startsWith('/restaurants/') ? restById(id)?.name : titles[pathname]
-    document.title = name ? `${name} | FOODZY` : 'FOODZY food delivery'
+    document.title = name ? `${name} | FOODZY` : pathname === '/' ? 'FOODZY food delivery' : 'Page not found | FOODZY'
   }, [pathname])
   return (
     <>
       <a href="#main" className="sr-only z-50 rounded-lg bg-solid px-4 py-3 text-on-solid focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <Header />
-      <main id="main" key={pathname} className="page min-h-dvh"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
+      <main id="main" key={pathname} className="page min-h-dvh"><Catch at={pathname}><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></Catch></main>
       {!['/cart', '/checkout'].includes(pathname) && <div className={cx(!['/', '/about', '/offers'].includes(pathname) && 'max-md:hidden')}><Footer /></div>}
       <BottomNav />
       <LocationSheet open={panel === 'place'} onClose={() => setPanel(null)} />
