@@ -1,5 +1,7 @@
 # FOODZY, food delivery UI
 
+**Live demo:** https://foodzy-bd.vercel.app
+
 A frontend-only design for a Dhaka food delivery app. React, TypeScript, Tailwind CSS 4, Motion and Lucide icons.
 
 There is no backend, database, payment or login. The cart, promo code, favourites and address picker are visual state held in memory, so a reload resets them. Restaurants, dishes, prices, people and reviews are invented sample content.
