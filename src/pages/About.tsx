@@ -23,7 +23,7 @@ export default function About() {
         <div><h2 className="display text-[32px] md:text-[48px]">What we hold on to</h2><dl className="mt-6">{beliefs.map(([t, s]) => <div key={t} className="border-t border-line py-6"><dt className="text-xl font-bold">{t}</dt><dd className="mt-1.5 max-w-[48ch] text-ink-soft">{s}</dd></div>)}</dl></div>
       </div></section>
       <section className="wrap py-14 md:py-28"><div className="grid gap-10 rounded-[32px] bg-brand p-7 md:p-14 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-        <div><h2 className="display text-[32px] md:text-[52px]">This is a design concept.</h2><p className="mt-4 max-w-[48ch] md:text-lg">FOODZY is a complete interface, designed and built by Tariful Hoque. The {restaurants.length} restaurants, {dishes.length} dishes and {categories.length} categories are sample content, and no real order is placed.</p></div>
+        <div><h2 className="display text-[32px] md:text-[52px]">This is a design concept.</h2><p className="mt-4 max-w-[48ch] md:text-lg">FOODZY is a complete interface, designed and built by Tariful Hoque, IT Intern in the AIC Wing at YSSE. The {restaurants.length} restaurants, {dishes.length} dishes and {categories.length} categories are sample content, and no real order is placed.</p></div>
         <div className="flex lg:justify-end"><Cta to="/explore" kind="dark">Explore the menu</Cta></div>
       </div></section>
     </>

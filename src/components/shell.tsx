@@ -247,7 +247,7 @@ function Footer() {
             {col('You', [['Your profile', '/profile'], ['Track an order', '/track'], ['Your cart', '/cart'], ['Log in', '/login'], ['Sign up', '/signup']])}
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 py-7 text-sm text-white/60 md:flex-row md:items-center md:justify-between md:gap-8"><p className="max-w-[80ch]">© 2026 FOODZY. A UI design concept: restaurants, menus, prices, ratings and people are sample content. The {DHAKA_PLACES.toLocaleString('en-US')} places on the Dhaka map are real, © OpenStreetMap contributors (ODbL). Photos from Unsplash.</p><p className="shrink-0 text-base text-white/80 max-md:order-first">Built by <span className="font-bold text-white">Tariful Hoque</span></p></div>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 py-7 text-sm text-white/60 md:flex-row md:items-center md:justify-between md:gap-8"><p className="max-w-[80ch]">© 2026 FOODZY. A UI design concept: restaurants, menus, prices, ratings and people are sample content. The {DHAKA_PLACES.toLocaleString('en-US')} places on the Dhaka map are real, © OpenStreetMap contributors (ODbL). Photos from Unsplash.</p><p className="shrink-0 text-base text-white/80 max-md:order-first md:text-right">Built by <span className="font-bold text-white">Tariful Hoque</span><span className="mt-1 block text-sm text-white/70">IT Intern, AIC Wing, YSSE</span></p></div>
       </div>
     </footer>
   )

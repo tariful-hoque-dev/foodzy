@@ -70,3 +70,7 @@ To rebuild it, save three Overpass API answers for the box `23.66,90.32,23.91,90
 python scripts/build-dhaka.py <folder>
 node scripts/check-dhaka.mjs
 ```
+
+## Built by
+
+Tariful Hoque, IT Intern, AIC Wing, YSSE
