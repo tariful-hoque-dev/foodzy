@@ -71,16 +71,16 @@ export default function Explore() {
       </section>
 
       <div className="wrap grid gap-10 py-6 pb-28 md:py-10 md:pb-24 lg:grid-cols-[272px_minmax(0,1fr)]">
-        <aside className="hidden lg:block" aria-label="Filters"><div className="sticky top-28 rounded-[28px] bg-white p-6 shadow-card"><div className="mb-5 flex min-h-9 items-center justify-between"><h2 className="display text-[22px]">Filters</h2>{nFilters > 0 && <button type="button" onClick={clear} className="min-h-9 font-semibold text-brand-deep underline-offset-4 hover:underline">Clear</button>}</div>{filters}</div></aside>
+        <aside className="hidden lg:block" aria-label="Filters"><div className="sticky top-28 rounded-[28px] bg-card p-6 shadow-card"><div className="mb-5 flex min-h-9 items-center justify-between"><h2 className="display text-[22px]">Filters</h2>{nFilters > 0 && <button type="button" onClick={clear} className="min-h-9 font-semibold text-brand-deep underline-offset-4 hover:underline">Clear</button>}</div>{filters}</div></aside>
         <div>
           <div className="mb-5 flex items-center gap-2 md:gap-3">
             <p className="mr-auto text-ink-soft" aria-live="polite"><span className="num text-lg text-ink">{list.length}</span> {list.length === 1 ? 'dish' : 'dishes'}</p>
             <Chip on={nFilters > 0} onClick={() => setSheet(true)} className="lg:!hidden"><SlidersHorizontal className="size-4" />Filters{nFilters > 0 && <span className="num">{nFilters}</span>}</Chip>
-            <Dropdown label={`Sort by, ${sorts[sort]}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-4 text-[15px] font-medium transition hover:border-ink" trigger={<><ArrowUpDown className="size-4" /><span className="max-sm:hidden">{sorts[sort]}</span><span className="sm:hidden">Sort</span><ChevronDown className="size-4" /></>}>
+            <Dropdown label={`Sort by, ${sorts[sort]}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] font-medium transition hover:border-ink" trigger={<><ArrowUpDown className="size-4" /><span className="max-sm:hidden">{sorts[sort]}</span><span className="sm:hidden">Sort</span><ChevronDown className="size-4" /></>}>
               {(close) => (Object.keys(sorts) as Sort[]).map((s) => <button key={s} type="button" aria-pressed={s === sort} className={cx(menuItem, 'justify-between')} onClick={() => { set('sort', s === 'recommended' ? null : s); close() }}>{sorts[s]}{s === sort && <Check className="size-4 text-brand-deep" strokeWidth={3} />}</button>)}
             </Dropdown>
           </div>
-          {chips.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{chips.map((c) => <button key={c.k} type="button" onClick={() => set(c.k, null)} aria-label={`Remove filter ${c.t}`} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-soft px-4 text-[15px] font-semibold transition hover:bg-[#ffd9c4]">{c.t}<X className="size-4" /></button>)}</div>}
+          {chips.length > 0 && <div className="mb-5 flex flex-wrap gap-2">{chips.map((c) => <button key={c.k} type="button" onClick={() => set(c.k, null)} aria-label={`Remove filter ${c.t}`} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-soft px-4 text-[15px] font-semibold transition hover:bg-brand-soft-hover">{c.t}<X className="size-4" /></button>)}</div>}
           {list.length ? (
             <div key={`${cat}${sort}`} className="page grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">{lead && <DishFeature dish={lead} />}{rest.map((d) => <DishCard key={d.id} dish={d} />)}</div>
           ) : (

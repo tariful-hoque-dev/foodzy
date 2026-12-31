@@ -9,7 +9,7 @@ import { LocationSheet, StickyBar } from '../components/shell'
 import { btn, Button, Chip, cx, Field, isEmail, Photo, Sheet, Tick } from '../components/ui'
 
 const Block = ({ title, side, children }: { title: string; side?: ReactNode; children: ReactNode }) => (
-  <section className="mb-4 rounded-[28px] bg-white p-5 shadow-card md:mb-5 md:p-8"><div className="mb-4 flex items-center justify-between gap-4"><h2 className="display text-[22px] md:text-[25px]">{title}</h2>{side}</div>{children}</section>
+  <section className="mb-4 rounded-[28px] bg-card p-5 shadow-card md:mb-5 md:p-8"><div className="mb-4 flex items-center justify-between gap-4"><h2 className="display text-[22px] md:text-[25px]">{title}</h2>{side}</div>{children}</section>
 )
 const methods = [
   { id: 'cash', icon: Banknote, name: 'Cash on delivery', note: 'Keep some change ready' },
@@ -36,7 +36,7 @@ export default function Checkout() {
           <Block title="Where to?" side={<button type="button" onClick={() => setLoc(true)} className="min-h-11 font-semibold"><span className="border-b-2 border-brand hover:border-ink">Change</span></button>}>
             <div className="flex items-center gap-4 rounded-card bg-cream p-4 md:p-5"><span className="grid size-13 shrink-0 place-items-center rounded-ctl bg-brand">{place.id === 'home' ? <House className="size-6" /> : <MapPin className="size-6" />}</span><div><p className="text-lg font-semibold">{place.label}</p><p className="text-ink-soft">{place.line}</p><p className="text-sm text-ink-soft">{place.note}</p></div></div>
             <div role="radiogroup" aria-label="Delivery time" className="mt-3 grid grid-cols-2 gap-2 md:gap-3">
-              {[['now', 'As soon as it is ready', '30–40 min'], ['later', 'Schedule for tonight', '8:30–9:00 PM']].map(([id, t, s]) => <button key={id} type="button" role="radio" aria-checked={when === id} onClick={() => setWhen(id)} className={cx('rounded-ctl border-2 p-4 text-left transition', when === id ? 'border-brand bg-cream' : 'border-line bg-white hover:border-[#cfcac1]')}><span className="num block text-[15px] leading-tight whitespace-nowrap sm:text-[18px]">{s}</span><span className="text-[15px] text-ink-soft">{t}</span></button>)}
+              {[['now', 'As soon as it is ready', '30–40 min'], ['later', 'Schedule for tonight', '8:30–9:00 PM']].map(([id, t, s]) => <button key={id} type="button" role="radio" aria-checked={when === id} onClick={() => setWhen(id)} className={cx('rounded-ctl border-2 p-4 text-left transition', when === id ? 'border-brand bg-cream' : 'border-line bg-card hover:border-edge')}><span className="num block text-[15px] leading-tight whitespace-nowrap sm:text-[18px]">{s}</span><span className="text-[15px] text-ink-soft">{t}</span></button>)}
             </div>
           </Block>
           <Block title="Who is eating?"><div className="grid gap-4 md:grid-cols-2"><Field label="Full name" required defaultValue={person.name} autoComplete="name" /><Field label="Phone" type="tel" required check={(v) => (v.replace(/\D/g, '').length === 11 ? undefined : 'A phone number here has 11 digits.')} defaultValue={person.phone} autoComplete="tel" /><Field label="Email for the receipt" type="email" check={isEmail} defaultValue={person.email} autoComplete="email" className="md:col-span-2" /></div></Block>
@@ -45,7 +45,7 @@ export default function Checkout() {
             <label htmlFor="note" className="sr-only">Delivery instructions</label><textarea id="note" rows={3} placeholder="Green gate, fourth floor. The lift is slow, sorry." className="field mt-3 resize-none" />
           </Block>
           <Block title="How will you pay?">
-            <div role="radiogroup" aria-label="Payment method" className="overflow-hidden rounded-card border-[1.5px] border-line bg-white">
+            <div role="radiogroup" aria-label="Payment method" className="overflow-hidden rounded-card border-[1.5px] border-line bg-card">
               {methods.map((m) => { const on = pay === m.id; return (
                 <div key={m.id} className="border-b border-line last:border-0">
                   <button type="button" role="radio" aria-checked={on} onClick={() => setPay(m.id)} className={cx('flex w-full items-center gap-4 p-4 text-left transition', on ? 'bg-cream' : 'hover:bg-paper')}><m.icon className="size-6 shrink-0" strokeWidth={1.8} /><span className="flex-1"><span className="block font-semibold">{m.name}</span><span className="text-sm text-ink-soft">{m.note}</span></span><Tick on={on} round /></button>

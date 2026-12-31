@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { plates, restaurants } from '../data'
 import { useStore } from '../lib/store'
-import { btn, cx, Field, isEmail, Plate, Tick } from '../components/ui'
+import { btn, cx, Field, isEmail, Plate, ThemeButton, Tick } from '../components/ui'
 import { Toast } from '../components/shell'
 import { Logo } from '../components/logo'
 
@@ -32,28 +32,29 @@ export default function Auth({ mode }: { mode: keyof typeof copy }) {
   const strength = Math.min(4, [pass.length >= 8, /[A-Z]/.test(pass), /\d/.test(pass), /[^\w\s]/.test(pass)].filter(Boolean).length)
   const submit = (e: FormEvent) => { e.preventDefault(); if (mode === 'forgot') return setSent(true); setSignedIn(true); say(mode === 'login' ? 'Welcome back, Samia' : 'Your account is ready'); go('/') }
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.08fr_1fr]">
-      <div className={cx('relative h-[230px] overflow-hidden bg-brand lg:sticky lg:top-0 lg:h-dvh', mode === 'signup' && 'lg:order-2')}>
-        <div aria-hidden="true" className="checker absolute -right-28 -bottom-24 size-[330px] rotate-[14deg] bg-cream shadow-lift [--a:#ffc9ad] [--s:22px] lg:right-[-8%] lg:-bottom-[16%] lg:size-[min(56vw,88dvh)] lg:[--s:36px]" />
+    <main className="relative grid min-h-dvh lg:grid-cols-[1.08fr_1fr]">
+      <ThemeButton className="!absolute top-5 right-5 z-20 shadow-card" />
+      <div className={cx('relative h-[230px] overflow-hidden bg-hero lg:sticky lg:top-0 lg:h-dvh', mode === 'signup' && 'lg:order-2')}>
+        <div aria-hidden="true" className="checker absolute -right-28 -bottom-24 size-[330px] rotate-[14deg] bg-cream shadow-lift [--a:var(--color-check)] [--s:22px] lg:right-[-8%] lg:-bottom-[16%] lg:size-[min(56vw,88dvh)] lg:[--s:36px]" />
         <div key={mode} className="page absolute -right-20 -bottom-20 size-[270px] rounded-full shadow-[0_30px_60px_-15px_rgb(60_20_0/.55)] lg:-right-[6%] lg:-bottom-[14%] lg:size-[min(50vw,80dvh)]"><Plate eager shot={c.shot} size={760} className="size-full" /></div>
-        <div className="absolute inset-x-5 top-5 lg:inset-x-12 lg:top-11"><Link to="/" aria-label="Back to home" className="mb-5 grid size-11 place-items-center rounded-full bg-white transition hover:bg-cream lg:mb-9"><ArrowLeft className="size-5" /></Link>
+        <div className="absolute inset-x-5 top-5 lg:inset-x-12 lg:top-11"><Link to="/" aria-label="Back to home" className="mb-5 grid size-11 place-items-center rounded-full bg-card transition hover:bg-cream lg:mb-9"><ArrowLeft className="size-5" /></Link>
           <p className="display text-[26px] max-lg:whitespace-pre-line lg:max-w-[12ch] lg:text-[clamp(44px,4.6vw,72px)]">{mode === 'login' ? <>Good Food.<br />Great Moments.</> : c.line}</p></div>
       </div>
       <div className="relative flex flex-col rounded-t-[32px] bg-paper px-5 pt-7 pb-10 max-lg:-mt-7 sm:px-10 lg:rounded-none lg:px-12 lg:pt-10">
         <div className="max-lg:hidden"><Logo /></div>
         <div key={mode} className="page m-auto w-full max-w-[440px] lg:py-8">
           {mode !== 'forgot' ? (
-            <nav aria-label="Account" className="mb-8 grid grid-cols-2 rounded-full bg-[#efece6] p-1">{(['login', 'signup'] as const).map((m) => <Link key={m} to={`/${m}`} replace aria-current={m === mode ? 'page' : undefined} className={cx('grid min-h-12 place-items-center rounded-full font-semibold transition', m === mode ? 'bg-white shadow-card' : 'text-ink-soft hover:text-ink')}>{m === 'login' ? 'Log in' : 'Sign up'}</Link>)}</nav>
+            <nav aria-label="Account" className="mb-8 grid grid-cols-2 rounded-full bg-well p-1">{(['login', 'signup'] as const).map((m) => <Link key={m} to={`/${m}`} replace aria-current={m === mode ? 'page' : undefined} className={cx('grid min-h-12 place-items-center rounded-full font-semibold transition', m === mode ? 'bg-card shadow-card' : 'text-ink-soft hover:text-ink')}>{m === 'login' ? 'Log in' : 'Sign up'}</Link>)}</nav>
           ) : <Link to="/login" className="mb-6 inline-flex min-h-11 items-center gap-2 font-semibold hover:text-brand-deep"><ArrowLeft className="size-5" />Back to log in</Link>}
           {sent && mode === 'forgot' ? (
-            <div role="status"><span className="grid size-16 place-items-center rounded-full bg-leaf-soft text-leaf-deep"><MailCheck className="size-7" /></span><h1 className="display mt-5 text-[34px]">Check your inbox</h1><p className="mt-3 text-ink-soft">If that email has an account, a link is on its way. It works for 30 minutes.</p><p className="mt-2 text-sm text-mute">Design preview: no email was sent.</p><Link to="/login" className={btn('dark', 'mt-7 w-full')}>Back to log in</Link></div>
+            <div role="status"><span className="grid size-16 place-items-center rounded-full bg-leaf-soft text-leaf-ink"><MailCheck className="size-7" /></span><h1 className="display mt-5 text-[34px]">Check your inbox</h1><p className="mt-3 text-ink-soft">If that email has an account, a link is on its way. It works for 30 minutes.</p><p className="mt-2 text-sm text-mute">Design preview: no email was sent.</p><Link to="/login" className={btn('dark', 'mt-7 w-full')}>Back to log in</Link></div>
           ) : <>
             <h1 className="display text-[34px] lg:text-[42px]">{c.title}</h1><p className="mt-3 text-ink-soft">{c.sub}</p>
             <form onSubmit={submit} className="mt-7 space-y-4">
               {mode === 'signup' && <Field label="Full name" placeholder="Samia Rahman" autoComplete="off" required />}
               <Field label="Email" type="email" placeholder="you@example.com" autoComplete="off" required check={isEmail} />
               {mode === 'signup' && <Field label="Phone" type="tel" placeholder="01700 000 000" autoComplete="off" check={isPhone} />}
-              {mode !== 'forgot' && <div className="relative"><Field label="Password" type={show ? 'text' : 'password'} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} autoComplete="off" required minLength={mode === 'signup' ? 8 : undefined} check={mode === 'signup' ? isLong : undefined} onChange={(e) => setPass(e.target.value)} hint={mode === 'login' && <Link to="/forgot" className="-my-2.5 py-2.5 font-semibold text-brand-deep underline-offset-4 hover:underline">Forgot password?</Link>} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute top-[34px] right-1.5 grid size-11 place-items-center rounded-full bg-white text-mute hover:text-ink">{show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</button>
+              {mode !== 'forgot' && <div className="relative"><Field label="Password" type={show ? 'text' : 'password'} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} autoComplete="off" required minLength={mode === 'signup' ? 8 : undefined} check={mode === 'signup' ? isLong : undefined} onChange={(e) => setPass(e.target.value)} hint={mode === 'login' && <Link to="/forgot" className="-my-2.5 py-2.5 font-semibold text-brand-deep underline-offset-4 hover:underline">Forgot password?</Link>} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute top-[34px] right-1.5 grid size-11 place-items-center rounded-full bg-card text-mute hover:text-ink">{show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</button>
                 {mode === 'signup' && pass && <div className="mt-2.5 flex items-center gap-1.5" role="status">{[1, 2, 3, 4].map((n) => <span key={n} className={cx('h-1.5 flex-1 rounded-full transition', n <= strength ? (strength < 3 ? 'bg-brand' : 'bg-leaf') : 'bg-line')} />)}<span className="ml-2 w-14 text-right text-sm font-semibold">{['Weak', 'Weak', 'Fair', 'Good', 'Strong'][strength]}</span></div>}</div>}
               {mode !== 'forgot' && <button type="button" role="checkbox" aria-checked={keep} onClick={() => setKeep(!keep)} className="flex min-h-11 items-center gap-3 text-left text-[15px]"><Tick on={keep} />{mode === 'login' ? 'Keep me logged in' : 'Send me offers now and then'}</button>}
               <button className={btn('primary', 'min-h-14 w-full text-[17px]')}>{c.cta}</button>

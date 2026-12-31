@@ -10,7 +10,7 @@ export const Hat = ({ className }: { className?: string }) => (
 
 /** Full logo: orange hat on the black disc. Works on its own or nested inside another svg. */
 export const Badge = (p: { className?: string; x?: number; y?: number; width?: number; height?: number }) => (
-  <svg viewBox="0 0 775 775" aria-hidden="true" {...p}><circle cx="387.5" cy="387.5" r="387.5" fill="#000" /><path fill="#fd671a" fillRule="evenodd" d={HAT} /></svg>
+  <svg viewBox="0 0 775 775" aria-hidden="true" {...p}><circle cx="387.5" cy="387.5" r="380" fill="#000" stroke="var(--badge-ring)" strokeWidth="14" /><path fill="#fd671a" fillRule="evenodd" d={HAT} /></svg>
 )
 
 /**

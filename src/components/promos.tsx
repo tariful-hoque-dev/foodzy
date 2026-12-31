@@ -26,20 +26,20 @@ export function Promos() {
         <p className="num relative text-[104px] leading-[.9] tracking-[-.06em] md:text-[190px]">{a.big}</p>
         <p className="display relative mt-2 max-w-[14ch] text-[24px] md:text-[34px]">{a.text}</p>
         <p className="relative mt-3">{a.note}</p>
-        <CodeButton code={a.code} className="mt-6 border-ink bg-ink text-white hover:bg-[#3a3b40] md:mt-8" />
+        <CodeButton code={a.code} className="mt-6 border-ink bg-solid text-on-solid hover:bg-solid-hover md:mt-8" />
       </Reveal>
-      <Reveal delay={0.08} className="on-dark zoom relative min-h-[270px] overflow-hidden rounded-[32px] bg-ink p-7 text-white md:col-span-2 lg:col-span-5">
+      <Reveal delay={0.08} className="on-dark zoom relative min-h-[270px] overflow-hidden rounded-[32px] bg-night p-7 text-white md:col-span-2 lg:col-span-5">
         <Photo id={shots.burgers} alt="" sizes="(min-width:1024px) 540px, 100vw" className="absolute inset-0 size-full object-[70%_65%]" />
-        <span className="absolute inset-0 bg-linear-to-r from-ink from-15% to-transparent to-85%" />
-        <div className="relative"><p className="num text-[56px] leading-none">{b.big}</p><p className="mt-3 max-w-[17ch] text-lg leading-snug font-semibold">{b.text}</p><CodeButton code={b.code} className="mt-6 border-white/60 bg-white/10 hover:bg-white hover:text-ink" /></div>
+        <span className="absolute inset-0 bg-linear-to-r from-night from-15% to-transparent to-85%" />
+        <div className="relative"><p className="num text-[56px] leading-none">{b.big}</p><p className="mt-3 max-w-[17ch] text-lg leading-snug font-semibold">{b.text}</p><CodeButton code={b.code} className="mt-6 border-white/60 bg-white/10 hover:bg-[white] hover:text-coal" /></div>
         <Link to="/restaurants/double-stack" aria-label="Open Double Stack" className="absolute inset-0" />
       </Reveal>
       <Reveal delay={0.12} className="on-dark flex min-h-[220px] flex-col rounded-[32px] bg-leaf-deep p-6 md:min-h-[270px] text-white lg:col-span-5 lg:min-h-0 xl:col-span-2 xl:max-2xl:p-5">
-        <p className="num text-[48px] leading-none">{c.big}</p><p className="mt-3 leading-snug font-semibold">{c.text}</p><p className="mt-1 text-sm text-white/80">{c.note}</p><CodeButton code={c.code} className="mt-auto self-start border-white/60 !px-4 hover:bg-white hover:text-ink" />
+        <p className="num text-[48px] leading-none">{c.big}</p><p className="mt-3 leading-snug font-semibold">{c.text}</p><p className="mt-1 text-sm text-white/80">{c.note}</p><CodeButton code={c.code} className="mt-auto self-start border-white/60 !px-4 hover:bg-[white] hover:text-coal" />
       </Reveal>
-      <Reveal delay={0.16} className="relative flex min-h-[220px] flex-col overflow-hidden rounded-[32px] bg-[#f3dccf] md:min-h-[270px] p-6 lg:hidden xl:col-span-3 xl:flex xl:min-h-0">
+      <Reveal delay={0.16} className="relative flex min-h-[220px] flex-col overflow-hidden rounded-[32px] bg-blush md:min-h-[270px] p-6 lg:hidden xl:col-span-3 xl:flex xl:min-h-0">
         <Photo id={shots.cake} alt="" sizes="260px" className="absolute -right-10 -bottom-10 size-44 rounded-full" />
-        <p className="num text-[48px] leading-none">{d.big}</p><p className="mt-3 leading-snug font-semibold">{d.text}</p><p className="mt-1 text-sm text-ink-soft">{d.note}</p><CodeButton code={d.code} className="mt-auto self-start border-ink/50 bg-white !px-4 hover:border-ink" />
+        <p className="num text-[48px] leading-none">{d.big}</p><p className="mt-3 leading-snug font-semibold">{d.text}</p><p className="mt-1 text-sm text-ink-soft">{d.note}</p><CodeButton code={d.code} className="mt-auto self-start border-ink/50 bg-card !px-4 hover:border-ink" />
       </Reveal>
     </div>
   )

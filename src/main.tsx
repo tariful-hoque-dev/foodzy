@@ -10,6 +10,7 @@ import Home from './pages/Home'
 
 const Explore = lazy(() => import('./pages/Explore'))
 const Restaurants = lazy(() => import('./pages/Restaurants'))
+const Dhaka = lazy(() => import('./pages/Dhaka'))
 const Restaurant = lazy(() => import('./pages/Restaurant'))
 const Food = lazy(() => import('./pages/Food'))
 const Offers = lazy(() => import('./pages/Offers'))
@@ -35,6 +36,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/explore" element={<Explore />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/restaurants/:id" element={<Restaurant />} />
+              <Route path="/dhaka" element={<Dhaka />} />
               <Route path="/food/:id" element={<Food />} />
               <Route path="/offers" element={<Offers />} />
               <Route path="/about" element={<About />} />

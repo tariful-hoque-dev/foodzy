@@ -30,13 +30,13 @@ function Page({ r }: { r: Rest }) {
     <div className="pb-28 md:pb-24">
       <div className="relative h-[260px] overflow-hidden md:h-[440px]">
         <Photo eager id={r.cover} alt={`Food from ${r.name}`} sizes="100vw" className="size-full" />
-        <div className="absolute inset-0 hidden bg-linear-to-t from-ink/60 to-transparent to-50% md:block" />
+        <div className="absolute inset-0 hidden bg-linear-to-t from-night/60 to-transparent to-50% md:block" />
         <div className="absolute inset-x-3 top-[calc(12px+env(safe-area-inset-top))] flex gap-2 md:hidden"><IconButton label="Back" onClick={() => go(-1)} className="mr-auto shadow-card"><ArrowLeft className="size-5" /></IconButton><IconButton label="Search" onClick={() => setPanel('search')} className="shadow-card"><Search className="size-5" /></IconButton><FavButton id={r.id} name={r.name} /></div>
       </div>
       <div className="wrap">
-        <div className="relative -mt-10 rounded-[32px] bg-white p-5 shadow-card md:-mt-32 md:p-9">
+        <div className="relative -mt-10 rounded-[32px] bg-card p-5 shadow-card md:-mt-32 md:p-9">
           <div className="gap-7 md:flex md:items-center">
-            <Mark r={r} className="size-20 text-[28px] max-md:-mt-14 max-md:ring-4 max-md:ring-white md:size-28 md:!rounded-[24px] md:text-[42px]" />
+            <Mark r={r} className="size-20 text-[28px] max-md:-mt-14 max-md:ring-4 max-md:ring-card md:size-28 md:!rounded-[24px] md:text-[42px]" />
             <div className="min-w-0 flex-1 max-md:mt-4"><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 className="display text-[32px] md:text-[48px]">{r.name}</h1>{r.deal && <Deal>{r.deal}</Deal>}</div>
               <p className="mt-2 flex flex-wrap items-center gap-x-3 text-ink-soft"><Rating value={r.rating} count={r.reviews} />{r.cuisines.join(', ')}</p><p className="mt-3 max-w-[60ch] text-ink-soft">{r.about}</p></div>
             <FavButton id={r.id} name={r.name} className="hidden !size-13 self-start border-[1.5px] border-line !shadow-none md:grid" />

@@ -23,6 +23,7 @@ npm run build
 | `/` | Home |
 | `/explore` | Explore food, with filters and sorting |
 | `/restaurants`, `/restaurants/:id` | Restaurant listing and one restaurant's menu |
+| `/dhaka` | Map and list of 2,777 real places to eat in Dhaka, with search, area and food filters |
 | `/offers` | Codes, marked-down dishes and restaurant deals |
 | `/about` | Brand story |
 | `/food/:id` | Food details and customisation |
@@ -47,3 +48,25 @@ Photos load from Unsplash and fonts from Google Fonts, so the design needs an in
 - Type: Plus Jakarta Sans for headings, DM Sans for text
 - The checked wrap paper, round plates and the numbered kitchen token repeat across pages
 - Motion is short and switches off when the device asks for reduced motion
+- Day and night themes share one set of tokens in `src/index.css`. The choice is kept in the browser, and the new theme sweeps in through a sheet of checked wrap paper
+
+## The flight over Dhaka
+
+The homepage has a scroll-driven flight from Old Dhaka to Uttara. It is plain WebGL2 in `src/lib/city.ts`, with no 3D library. The orange buildings stand where real places to eat stand, the streets and rivers are real, and the pale blocks between them are filler. Scrolling faster makes the lights streak longer. If WebGL is missing or the device asks for reduced motion, a flat map is shown instead.
+
+## Real places data
+
+`src/data/dhaka.json` comes from OpenStreetMap, © OpenStreetMap contributors, under the [Open Database License](https://www.openstreetmap.org/copyright), as mapped on 31 December 2026. It covers restaurants, fast food, cafes, food courts, ice cream, bakeries, sweet shops and tea stalls inside the Dhaka Metropolitan boundary. Small shops that nobody has mapped yet are missing. The area shown is the nearest known neighbourhood.
+
+These businesses are not partners of FOODZY, so they carry no menu, price or rating. The 12 restaurants you can order from are invented sample content.
+
+To rebuild it, save three Overpass API answers for the box `23.66,90.32,23.91,90.52` in one folder:
+
+- `food.json`: named `amenity` = restaurant, fast_food, cafe, food_court, ice_cream (`out center tags`)
+- `shop.json`: named `shop` = bakery, confectionery, pastry, tea, coffee, and named `place` = suburb, neighbourhood, quarter (`out center tags`)
+- `geo.json`: `highway` = motorway, trunk, primary, secondary, `natural` = water, and the Dhaka Metropolitan boundary (`out geom`)
+
+```
+python scripts/build-dhaka.py <folder>
+node scripts/check-dhaka.mjs
+```

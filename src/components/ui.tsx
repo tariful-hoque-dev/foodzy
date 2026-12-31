@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ArrowRight, Check, Heart, Minus, Plus, Star, Trash2, X } from 'lucide-react'
 import type { PlateShot } from '../data'
 import { useStore } from '../lib/store'
+import { flipTheme, useTheme } from '../lib/theme'
 import { Hat } from './logo'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -45,11 +46,11 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
 
 /* ---------- Buttons ---------- */
 const kinds = {
-  primary: 'bg-brand text-ink hover:bg-brand-hover active:bg-[#f45f28]',
-  dark: 'bg-ink text-white hover:bg-[#3a3b40]',
-  light: 'bg-white text-ink hover:bg-cream',
-  line: 'border-[1.5px] border-line bg-white hover:border-ink',
-  soft: 'bg-brand-soft text-ink hover:bg-[#ffd9c4]',
+  primary: 'bg-brand text-coal hover:bg-brand-hover active:bg-[#f45f28]',
+  dark: 'bg-solid text-on-solid hover:bg-solid-hover',
+  light: 'bg-card text-ink shadow-card hover:bg-cream',
+  line: 'border-[1.5px] border-line bg-card hover:border-ink',
+  soft: 'bg-brand-soft text-ink hover:bg-brand-soft-hover',
   ghost: 'hover:bg-cream',
 }
 export type Kind = keyof typeof kinds
@@ -62,13 +63,27 @@ export const Button = ({ kind, className, ...p }: ButtonHTMLAttributes<HTMLButto
 export const Cta = ({ to, kind = 'primary', children, className }: { to: string; kind?: Kind; children: ReactNode; className?: string }) => (
   <Link to={to} className={btn(kind, cx('group/cta min-h-14 !pr-2 !pl-7 text-[17px]', className))}>
     {children}
-    <span className={cx('ml-2 grid size-10 place-items-center overflow-hidden rounded-full transition', kind === 'dark' ? 'bg-brand text-ink' : 'bg-ink text-white')}><ArrowRight className="size-5 transition duration-300 group-hover/cta:translate-x-0.5 group-hover/cta:-rotate-45" /></span>
+    <span className={cx('ml-2 grid size-10 place-items-center overflow-hidden rounded-full transition', kind === 'dark' ? 'bg-brand text-coal' : 'bg-solid text-on-solid')}><ArrowRight className="size-5 transition duration-300 group-hover/cta:translate-x-0.5 group-hover/cta:-rotate-45" /></span>
   </Link>
 )
 
 export const IconButton = ({ label, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => (
-  <button type="button" aria-label={label} title={label} {...p} className={cx('grid size-11 shrink-0 place-items-center rounded-full bg-white transition hover:bg-cream active:scale-95', className)} />
+  <button type="button" aria-label={label} title={label} {...p} className={cx('grid size-11 shrink-0 place-items-center rounded-full bg-card transition hover:bg-cream active:scale-95', className)} />
 )
+
+/** Day and night. The sun is a plate with eight paper checks around it; at night someone has taken a bite. */
+export function ThemeButton({ className }: { className?: string }) {
+  const dark = useTheme() === 'dark', id = useId()
+  return (
+    <IconButton label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={flipTheme} className={cx('theme-btn', className)}>
+      <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" aria-hidden="true">
+        <mask id={id}><rect width="24" height="24" fill="#fff" /><circle className="bite" cx="16.5" cy="7.500" r="6.500" fill="#000" /></mask>
+        <circle className="disc" cx="12" cy="12" r="5" mask={`url(#${id})`} />
+        <g className="rays">{Array.from({ length: 8 }, (_, i) => <rect key={i} x="10.900" y="1.600" width="2.200" height="2.200" transform={`rotate(${i * 45} 12 12)`} />)}</g>
+      </svg>
+    </IconButton>
+  )
+}
 
 export function FavButton({ id, name, className }: { id: string; name: string; className?: string }) {
   const { favs, toggleFav } = useStore()
@@ -83,7 +98,7 @@ export function FavButton({ id, name, className }: { id: string; name: string; c
 export function Stepper({ qty, onChange, small, removable }: { qty: number; onChange: (n: number) => void; small?: boolean; removable?: boolean }) {
   const b = cx('grid place-items-center rounded-full transition hover:bg-brand-soft active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent', small ? 'size-10' : 'size-12')
   return (
-    <div className="inline-flex shrink-0 items-center rounded-full border-[1.5px] border-line bg-white p-0.5">
+    <div className="inline-flex shrink-0 items-center rounded-full border-[1.5px] border-line bg-card p-0.5">
       <button type="button" className={b} aria-label={removable && qty === 1 ? 'Remove item' : 'One less'} disabled={!removable && qty <= 1} onClick={() => onChange(qty - 1)}>
         {removable && qty === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
       </button>
@@ -99,7 +114,7 @@ export const Rating = ({ value, count, className }: { value: number; count?: num
 )
 
 export const Chip = ({ on, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean }) => (
-  <button type="button" aria-pressed={on} {...p} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4.5 text-[15px] font-medium whitespace-nowrap transition active:scale-[.97]', on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink', className)} />
+  <button type="button" aria-pressed={on} {...p} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4.5 text-[15px] font-medium whitespace-nowrap transition active:scale-[.97]', on ? 'border-ink bg-solid text-on-solid' : 'border-line bg-card hover:border-ink', className)} />
 )
 
 export const TextLink = ({ to, children, light }: { to: string; children: ReactNode; light?: boolean }) => (
@@ -116,8 +131,15 @@ export const SectionHead = ({ title, sub, to, link, center, light }: { title: st
   </div>
 )
 
+/** Switch between the sample restaurants you can order from and every real place in the city */
+export const Segments = ({ at }: { at: 'order' | 'dhaka' }) => (
+  <nav aria-label="Which places" className="inline-flex max-w-full rounded-full bg-well p-1 text-ink">
+    {([['order', '/restaurants', 'Order now'], ['dhaka', '/dhaka', 'All of Dhaka']] as const).map(([k, to, t]) => <Link key={k} to={to} aria-current={k === at ? 'page' : undefined} className={cx('grid min-h-11 place-items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap transition', k === at ? 'bg-card shadow-card' : 'text-ink-soft hover:text-ink')}>{t}</Link>)}
+  </nav>
+)
+
 export function Tick({ on, round }: { on: boolean; round?: boolean }) {
-  return <span aria-hidden="true" className={cx('grid size-6 shrink-0 place-items-center border-2 transition', round ? 'rounded-full' : 'rounded-lg', on ? 'border-brand bg-brand text-ink' : 'border-[#c9c5bd] bg-white')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
+  return <span aria-hidden="true" className={cx('grid size-6 shrink-0 place-items-center border-2 transition', round ? 'rounded-full' : 'rounded-lg', on ? 'border-brand bg-brand text-coal' : 'border-edge bg-card')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
 }
 
 /** Labelled input. Pass `check` to validate on blur; it returns a message, or nothing when the value is fine. */
@@ -131,7 +153,7 @@ export function Field({ label, hint, className, check, onBlur, onChange, ...p }:
         onBlur={(e) => { if (e.target.value) setError(check?.(e.target.value)); onBlur?.(e) }}
         onInvalid={(e) => { e.preventDefault(); const t = e.currentTarget; setError(t.value ? check?.(t.value) ?? t.validationMessage : `${label} is needed here.`); if (t.form?.querySelector(':invalid') === t) t.focus() }}
         onChange={(e) => { e.target.setCustomValidity((e.target.value && check?.(e.target.value)) || ''); setError(undefined); onChange?.(e) }} {...p} />
-      {error && <p id={id + 'e'} role="alert" className="mt-1.5 text-sm font-medium text-[#b22713]">{error}</p>}
+      {error && <p id={id + 'e'} role="alert" className="mt-1.5 text-sm font-medium text-alert">{error}</p>}
     </div>
   )
 }
@@ -142,14 +164,14 @@ export function Toggle({ label, note, start }: { label: string; note: string; st
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center justify-between gap-6 py-4.5 text-left">
       <span><span className="block font-semibold">{label}</span><span className="block text-sm text-mute">{note}</span></span>
-      <span className={cx('flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition', on ? 'bg-leaf' : 'bg-[#cfcbc3]')}><span className={cx('size-6 rounded-full bg-white shadow transition-transform', on && 'translate-x-5')} /></span>
+      <span className={cx('flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition', on ? 'bg-leaf' : 'bg-edge')}><span className={cx('size-6 rounded-full bg-card shadow transition-transform', on && 'translate-x-5')} /></span>
     </button>
   )
 }
 
 export const Empty = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
   <div className="paper-print grid justify-items-center rounded-[28px] bg-cream px-6 py-16 text-center md:py-24">
-    <span className="grid size-24 place-items-center rounded-full bg-white text-brand shadow-card"><Hat className="w-14" /></span>
+    <span className="grid size-24 place-items-center rounded-full bg-card text-brand shadow-card"><Hat className="w-14" /></span>
     <h2 className="display mt-6 text-[30px] md:text-[38px]">{title}</h2><p className="mt-3 max-w-[38ch] text-ink-soft">{text}</p>
     {children && <div className="mt-7 flex flex-wrap justify-center gap-3">{children}</div>}
   </div>
@@ -159,7 +181,7 @@ export const Empty = ({ title, text, children }: { title: string; text: string; 
 export const PageSkeleton = () => (
   <div className="wrap py-10 md:py-16" role="status" aria-label="Loading">
     <div className="skeleton h-12 w-3/5 max-w-md rounded-2xl" /><div className="skeleton mt-4 h-5 w-2/5 max-w-xs rounded-full" />
-    <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="overflow-hidden rounded-card bg-white p-3"><div className="skeleton aspect-[5/4] rounded-2xl" /><div className="skeleton mt-4 h-5 w-4/5 rounded-full" /><div className="skeleton mt-2 h-4 w-1/2 rounded-full" /><div className="skeleton mt-6 h-10 w-full rounded-full" /></div>)}</div>
+    <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="overflow-hidden rounded-card bg-card p-3"><div className="skeleton aspect-[5/4] rounded-2xl" /><div className="skeleton mt-4 h-5 w-4/5 rounded-full" /><div className="skeleton mt-2 h-4 w-1/2 rounded-full" /><div className="skeleton mt-6 h-10 w-full rounded-full" /></div>)}</div>
   </div>
 )
 
@@ -199,7 +221,7 @@ export function Dropdown({ label, trigger, className, panelClass, children }: { 
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>{trigger}</button>
-      <div className={cx('absolute top-[calc(100%+10px)] right-0 z-50 min-w-60 origin-top-right rounded-card border border-line bg-white p-2 shadow-lift transition duration-200', open ? 'visible opacity-100' : 'invisible -translate-y-2 scale-[.97] opacity-0', panelClass)}>
+      <div className={cx('absolute top-[calc(100%+10px)] right-0 z-50 min-w-60 origin-top-right rounded-card border border-line bg-card p-2 shadow-lift transition duration-200', open ? 'visible opacity-100' : 'invisible -translate-y-2 scale-[.97] opacity-0', panelClass)}>
         {children(() => setOpen(false))}
       </div>
     </div>
