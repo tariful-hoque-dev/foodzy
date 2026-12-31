@@ -52,7 +52,7 @@ Photos load from Unsplash and fonts from Google Fonts, so the design needs an in
 
 ## The flight over Dhaka
 
-The homepage has a scroll-driven flight from Old Dhaka to Uttara. It is plain WebGL2 in `src/lib/city.ts`, with no 3D library. The orange buildings stand where real places to eat stand, the streets and rivers are real, and the pale blocks between them are filler. Scrolling faster makes the lights streak longer. If WebGL is missing or the device asks for reduced motion, a flat map is shown instead.
+The homepage has a scroll-driven flight from Old Dhaka to Uttara. It is plain WebGL2 in `src/lib/city.ts`, with no 3D library. The plate is a real 3D bowl whose food is raised out of its photo. It flies through checked hoops and a tunnel, with a pressure cone, sparks and a speed blur. **Launch the plate** flies the whole route by itself, and any scroll, touch or key stops it. The Mach number is the real distance on the map over real time. The orange buildings stand where real places to eat stand, the streets and rivers are real, and the pale blocks between them are filler. Scrolling faster makes the lights streak longer. If the plate photo cannot load, a flat plate stands in. If WebGL is missing or the device asks for reduced motion, a flat map is shown instead.
 
 ## Real places data
 

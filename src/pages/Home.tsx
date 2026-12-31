@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { ArrowLeft, ArrowRight, ChevronDown, EllipsisVertical, MapPin, Search, Share, Smartphone } from 'lucide-react'
 import { categories, dishById, dishes, plates, restaurants, restById, sampleReviews, shots, taka, type CategoryId } from '../data'
 import { useStore } from '../lib/store'
@@ -40,8 +40,11 @@ function Hero() {
   const still = useReducedMotion()
   const { scrollY } = useScroll()
   const spin = useTransform(scrollY, [0, 900], [0, still ? 0 : 50])
+  // the whole table leans toward the pointer, and pitches forward as the page starts to move
+  const mx = useMotionValue(0), my = useMotionValue(0), lean = { stiffness: 140, damping: 16 }
+  const ry = useSpring(useTransform(mx, [-1, 1], [-15, 15]), lean), rx = useSpring(useTransform([my, scrollY], ([y, s]: number[]) => (still ? 0 : y * -12 + Math.min(26, s / 22))), lean)
   return (
-    <section className="relative overflow-hidden bg-hero max-md:rounded-b-[36px]">
+    <section className="relative overflow-hidden bg-hero max-md:rounded-b-[36px]" onPointerMove={(e) => { if (still || e.pointerType !== 'mouse') return; const b = e.currentTarget.getBoundingClientRect(); mx.set(((e.clientX - b.left) / b.width) * 2 - 1); my.set(((e.clientY - b.top) / b.height) * 2 - 1) }} onPointerLeave={() => { mx.set(0); my.set(0) }}>
       <div className="wrap relative grid md:min-h-[min(720px,calc(100dvh-108px))] md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] md:items-center">
         <div className="relative z-10 pt-4 md:py-16 xl:-mr-10">
           <h1 className="display text-[clamp(41px,6vw,88px)] !leading-[1]">Delicious Food, Delivered to Your Door.</h1>
@@ -50,30 +53,31 @@ function Hero() {
           <div className="mt-6 hidden flex-wrap items-center gap-3 md:flex"><Link to="/offers" className={btn('light')}>See today’s offers</Link><Link to="/restaurants" className="group inline-flex min-h-12 items-center gap-2 px-3 font-bold">Browse restaurants<ArrowRight className="size-5 transition group-hover:translate-x-1" /></Link></div>
         </div>
 
-        <div className="relative max-md:-mx-4 max-md:mt-5 max-md:h-[356px] md:h-full md:min-h-[560px]">
+        <motion.div style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100, transformStyle: 'preserve-3d' }} className="relative max-md:-mx-4 max-md:mt-5 max-md:h-[356px] md:h-full md:min-h-[560px]">
           {/* wrap paper under the plate */}
           <div aria-hidden="true" className="land-paper checker absolute top-6 -right-24 size-[380px] rotate-[14deg] bg-cream shadow-lift [--a:var(--color-check)] [--s:20px] md:top-1/2 md:right-auto md:-left-4 md:size-[clamp(440px,46vw,660px)] md:-translate-y-1/2 md:[--s:30px]"></div>
-          <div className="land absolute top-4 -right-16 size-[330px] md:top-1/2 md:right-auto md:left-6 md:size-[clamp(420px,43vw,620px)] md:-translate-y-1/2">
+          {/* this flat layer keeps the landing plate from cutting through the paper */}
+          <div className="absolute translate-z-[10px] translate-3d top-4 md:translate-z-[34px] -right-16 size-[330px] md:top-1/2 md:right-auto md:left-6 md:size-[clamp(420px,43vw,620px)] md:-translate-y-1/2"><div className="land size-full">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={id} initial={{ opacity: 0, rotate: 100, x: 220, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, x: 0, scale: 1 }} exit={{ opacity: 0, rotate: -70, x: -160, scale: 0.7 }} transition={{ duration: 0.65, ease: [0.2, 0.8, 0.2, 1] }} className="size-full">
                 <motion.div style={{ rotate: spin }} className="size-full rounded-full shadow-[0_30px_60px_-15px_rgb(60_20_0/.55)]"><Plate eager shot={shot} size={620} alt={dish.name} className="size-full" /></motion.div>
               </motion.div>
             </AnimatePresence>
-          </div>
+          </div></div>
           <span className="streaks" aria-hidden="true">{[18, 31, 44, 57, 70, 80].map((y, k) => <i key={y} style={{ top: `${y}%`, animationDelay: `${0.05 + (k % 3) * 0.07}s`, width: `${70 + (k % 4) * 14}%` }} />)}</span>
           {/* plate picker */}
-          <div role="group" aria-label="Pick a plate" className="absolute top-1 left-4 flex flex-col gap-1 md:top-7 md:right-0 md:left-auto md:flex-row md:gap-2 xl:top-auto xl:right-[-8px] xl:bottom-10 xl:gap-2.5">
+          <div role="group" aria-label="Pick a plate" className="absolute translate-z-[12px] translate-3d top-1 md:translate-z-[40px] left-4 flex flex-col gap-1 md:top-7 md:right-0 md:left-auto md:flex-row md:gap-2 xl:top-auto xl:right-[-8px] xl:bottom-10 xl:gap-2.5">
             {table.map((t, k) => <button key={t.dish} type="button" aria-label={`Show ${dishById(t.dish).name}`} aria-pressed={k === i} onClick={() => setI(k)} className={cx('rounded-full border-[3px] p-0.5 transition hover:scale-105', k === i ? 'border-ink bg-card' : 'border-white/70')}><Plate eager shot={t.shot} size={64} className="size-8 md:size-12 xl:size-14" /></button>)}
           </div>
           {/* price slip */}
-          <div className="land-slip lifted absolute bottom-5 left-4 w-[218px] md:bottom-[52px] md:left-0 md:w-[270px] lg:left-3 md:-rotate-3">
+          <div className="land-slip lifted absolute translate-z-[16px] translate-3d md:translate-z-[52px] bottom-5 left-4 w-[218px] md:bottom-[52px] md:left-0 md:w-[270px] lg:left-3 md:-rotate-3">
             <div className="token relative bg-card p-4 [--r:8px] md:p-5">
               <p className="truncate text-sm text-mute">{restById(dish.rest).name}</p>
               <p className="truncate font-bold md:text-lg"><Link to={`/food/${id}`} className="-my-2 inline-block max-w-full truncate py-2 align-bottom hover:text-brand-deep">{dish.name}</Link></p>
               <div className="perf mt-2.5 flex items-center justify-between pt-2.5 md:mt-3 md:pt-3"><Price dish={dish} className="text-xl md:text-2xl" /><AddButton dish={dish} /></div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
       <div className="checker hidden h-7 [--a:var(--color-strip)] md:block" aria-hidden="true" />
     </section>

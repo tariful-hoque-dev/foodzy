@@ -10,7 +10,7 @@ import { Hat } from './logo'
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 /* ---------- Photos ---------- */
-const url = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`
+export const url = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`
 const srcSet = (id: string) => [240, 400, 640, 900, 1300, 1900].map((w) => `${url(id, w)} ${w}w`).join(', ')
 
 type PhotoProps = { id: string; alt: string; sizes?: string; className?: string; eager?: boolean; style?: CSSProperties }
