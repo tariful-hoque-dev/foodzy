@@ -1,37 +1,44 @@
 import { Link } from 'react-router-dom'
 import { Bike, Clock, Leaf, Plus } from 'lucide-react'
-import { dishById, dishes, restById, taka, type Dish, type Restaurant } from '../data'
+import { dishById, restById, taka, type Dish, type Restaurant, type Tone } from '../data'
 import { useStore } from '../lib/store'
 import { cx, FavButton, Photo, Rating } from './ui'
 
-const AddButton = ({ dish, className }: { dish: Dish; className?: string }) => {
+const tones: Record<Tone, string> = { ink: 'bg-ink text-white', brand: 'bg-brand text-ink', leaf: 'bg-leaf-deep text-white', chili: 'bg-chili text-white', sun: 'bg-sun text-ink' }
+
+/** Restaurant monogram, so every place has its own small brand */
+export const Mark = ({ r, className = 'size-14 text-xl' }: { r: Restaurant; className?: string }) => (
+  <span aria-hidden="true" className={cx('num grid shrink-0 place-items-center rounded-ctl', tones[r.tone], className)}>{r.mark}</span>
+)
+
+export const AddButton = ({ dish, className }: { dish: Dish; className?: string }) => {
   const { add, lines } = useStore()
   const n = lines.filter((l) => l.dish === dish.id).reduce((s, l) => s + l.qty, 0)
   return (
     <button type="button" onClick={() => add(dish.id)} aria-label={`Add ${dish.name} to cart${n ? `, ${n} in cart` : ''}`}
-      className={cx('relative z-10 grid size-11 shrink-0 place-items-center rounded-ctl transition active:scale-90', n ? 'bg-ink text-white' : 'bg-brand text-ink hover:bg-brand-hover', className)}>
-      {n ? <span className="num translate-y-px text-lg">{n}</span> : <Plus className="size-5" strokeWidth={2.4} />}
+      className={cx('relative z-10 grid size-11 shrink-0 place-items-center rounded-full transition active:scale-90', n ? 'bg-ink text-white hover:bg-[#3a3b40]' : 'bg-brand text-ink hover:bg-brand-hover', className)}>
+      {n ? <span key={n} className="num bump">{n}</span> : <Plus className="size-5" strokeWidth={2.4} />}
     </button>
   )
 }
 
-const Price = ({ dish, className }: { dish: Dish; className?: string }) => (
-  <span className="flex items-baseline gap-2"><span className={cx('num text-xl', className)}>{taka(dish.price)}</span>{dish.was && <s className="text-sm text-mute">{taka(dish.was)}</s>}</span>
+export const Price = ({ dish, className = 'text-lg' }: { dish: Dish; className?: string }) => (
+  <span className="flex flex-wrap items-baseline gap-x-2"><span className={cx('num', className)}>{taka(dish.price)}</span>{dish.was && <s className="text-sm text-mute">{taka(dish.was)}</s>}</span>
 )
 
-export function DishCard({ dish, sizes = '(min-width:1024px) 310px, 50vw' }: { dish: Dish; sizes?: string }) {
+export function DishCard({ dish, sizes = '(min-width:1024px) 300px, 50vw' }: { dish: Dish; sizes?: string }) {
   return (
-    <article className="group zoom relative flex flex-col overflow-hidden rounded-card bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
-      <div className="relative aspect-square overflow-hidden sm:aspect-[5/4]">
+    <article className="zoom relative flex h-full flex-col rounded-card bg-white p-2 shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+      <div className="relative aspect-square overflow-hidden rounded-[18px] sm:aspect-[6/5]">
         <Photo id={dish.photo} alt="" sizes={sizes} className="size-full" />
-        {dish.tag && <span className="absolute top-3 left-3 max-w-[calc(100%-68px)] truncate rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold">{dish.tag}</span>}
+        {dish.tag && <span className="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded-full bg-white px-3 py-1 text-[13px] font-semibold">{dish.tag}</span>}
         <FavButton id={dish.id} name={dish.name} className="absolute top-2 right-2 z-10" />
       </div>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="leading-snug font-semibold sm:text-[17px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0 after:rounded-card">{dish.name}</Link></h3>
-        <p className="mt-0.5 truncate text-sm text-mute">{restById(dish.rest).name}</p>
-        <div className="mt-2 flex items-center gap-3 text-sm"><Rating value={dish.rating} />{dish.veg && <span className="hidden items-center gap-1 font-medium text-leaf-deep sm:flex"><Leaf className="size-3.5" />Veg</span>}</div>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3"><Price dish={dish} /><AddButton dish={dish} /></div>
+      <div className="flex flex-1 flex-col px-2 pt-3 pb-2 sm:px-3">
+        <div className="flex items-center justify-between gap-2 text-sm"><span className="truncate text-mute">{restById(dish.rest).name}</span><Rating value={dish.rating} className="shrink-0" /></div>
+        <h3 className="mt-1 leading-snug font-bold sm:text-[17px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0 after:rounded-card">{dish.name}</Link></h3>
+        <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft max-sm:hidden">{dish.blurb}</p>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3"><Price dish={dish} /><AddButton dish={dish} /></div>
       </div>
     </article>
   )
@@ -40,13 +47,13 @@ export function DishCard({ dish, sizes = '(min-width:1024px) 310px, 50vw' }: { d
 /** Wide card that leads a grid: photo on one side, copy on the other. */
 export function DishFeature({ dish }: { dish: Dish }) {
   return (
-    <article className="zoom relative col-span-full grid overflow-hidden rounded-[24px] bg-ink text-white sm:grid-cols-[1.25fr_1fr]">
-      <div className="relative aspect-[16/10] overflow-hidden sm:aspect-auto sm:min-h-[320px]"><Photo id={dish.photo} alt="" sizes="(min-width:640px) 55vw, 100vw" className="absolute inset-0 size-full" /></div>
+    <article className="zoom relative col-span-full grid overflow-hidden rounded-[28px] bg-ink text-white sm:grid-cols-[1.25fr_1fr]">
+      <div className="relative aspect-[16/10] overflow-hidden sm:aspect-auto sm:min-h-[340px]"><Photo id={dish.photo} alt="" sizes="(min-width:640px) 55vw, 100vw" className="absolute inset-0 size-full" /></div>
       <div className="on-dark flex flex-col justify-center p-6 md:p-9">
-        <p className="text-[15px] text-white/75">Ordered {dish.sold.toLocaleString('en-US')} times this month</p>
-        <h3 className="display mt-2 text-[34px] md:text-[42px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0">{dish.name}</Link></h3>
-        <p className="mt-3 text-white/80">{dish.blurb}, from {restById(dish.rest).name}.</p>
-        <div className="mt-6 flex items-center gap-5"><Price dish={dish} className="text-3xl" /><AddButton dish={dish} className="!bg-brand !text-ink" /></div>
+        <p className="flex items-center gap-3 text-[15px] text-white/75"><Rating value={dish.rating} className="text-white" />{restById(dish.rest).name}</p>
+        <h3 className="display mt-3 text-[28px] md:text-[36px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0">{dish.name}</Link></h3>
+        <p className="mt-3 text-white/80">{dish.about}</p>
+        <div className="mt-6 flex items-center justify-between gap-5"><Price dish={dish} className="text-[28px]" /><AddButton dish={dish} className="!size-13 !bg-brand !text-ink" /></div>
       </div>
     </article>
   )
@@ -54,13 +61,14 @@ export function DishFeature({ dish }: { dish: Dish }) {
 
 export function DishRow({ dish }: { dish: Dish }) {
   return (
-    <article className="zoom relative flex gap-4 rounded-card bg-white p-3 shadow-card transition hover:shadow-lift sm:p-4">
-      <div className="size-28 shrink-0 overflow-hidden rounded-ctl sm:size-32"><Photo id={dish.photo} alt="" sizes="128px" className="size-full" /></div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="leading-snug font-semibold sm:text-[17px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0 after:rounded-card">{dish.name}</Link></h3>
-        <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{dish.blurb}</p>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2"><div><Price dish={dish} /><Rating value={dish.rating} /></div><AddButton dish={dish} /></div>
+    <article className="zoom relative flex h-full gap-4 rounded-card bg-white p-2 shadow-card transition duration-300 hover:shadow-lift">
+      <div className="flex min-w-0 flex-1 flex-col py-2 pl-2 sm:pl-3">
+        <h3 className="leading-snug font-bold sm:text-[17px]"><Link to={`/food/${dish.id}`} className="after:absolute after:inset-0 after:rounded-card">{dish.name}</Link></h3>
+        <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{dish.blurb}</p>
+        <div className="mt-2 flex items-center gap-3 text-sm"><Rating value={dish.rating} />{dish.veg && <span className="flex items-center gap-1 font-medium text-leaf-deep"><Leaf className="size-3.5" />Veg</span>}</div>
+        <div className="mt-auto pt-3"><Price dish={dish} /></div>
       </div>
+      <div className="relative size-32 shrink-0 overflow-hidden rounded-[18px] sm:size-36"><Photo id={dish.photo} alt="" sizes="150px" className="size-full" /><AddButton dish={dish} className="!absolute right-2 bottom-2 shadow-card" /></div>
     </article>
   )
 }
@@ -74,33 +82,26 @@ export const Facts = ({ r, light }: { r: Restaurant; light?: boolean }) => (
 
 /** Discount label cut like a kitchen token */
 export const Deal = ({ children, className }: { children: string; className?: string }) => (
-  <span className={cx('token num inline-block bg-brand px-4 py-1.5 text-[17px] text-ink [--r:5px] !rounded-[8px]', className)}><span className="inline-block translate-y-px">{children}</span></span>
+  <span className={cx('token num inline-block bg-brand px-4 py-1.5 text-[15px] text-ink [--r:5px] !rounded-[10px]', className)}>{children}</span>
 )
 
-export function RestaurantCard({ r, wide }: { r: Restaurant; wide?: boolean }) {
-  const menu = dishes.filter((d) => d.rest === r.id).slice(0, 3)
+export function RestaurantCard({ r }: { r: Restaurant }) {
   return (
-    <article className={cx('group zoom relative overflow-hidden rounded-[24px] bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift', wide && 'md:col-span-2 md:grid md:grid-cols-[1.5fr_1fr]')}>
-      <div className={cx('relative overflow-hidden', wide ? 'aspect-[16/9] md:aspect-auto md:min-h-[340px]' : 'aspect-[16/9]')}>
-        <Photo id={r.cover} alt="" sizes={wide ? '(min-width:768px) 760px, 100vw' : '(min-width:1024px) 420px, 100vw'} className="absolute inset-0 size-full" />
+    <article className="zoom relative h-full overflow-hidden rounded-[28px] bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <Photo id={r.cover} alt="" sizes="(min-width:1024px) 420px, (min-width:768px) 50vw, 88vw" className="absolute inset-0 size-full" />
         {r.deal && <Deal className="absolute top-4 left-4">{r.deal}</Deal>}
         <FavButton id={r.id} name={r.name} className="absolute top-3 right-3 z-10" />
       </div>
-      <div className={cx('p-5', wide && 'md:flex md:flex-col md:justify-center md:p-8')}>
-        <div className="flex items-start justify-between gap-3">
-          <h3 className={cx('display text-[26px]', wide && 'md:text-[38px]')}><Link to={`/restaurants/${r.id}`} className="after:absolute after:inset-0">{r.name}</Link></h3>
-          <Rating value={r.rating} />
-        </div>
-        <p className="mt-1 text-[15px] text-mute">{r.cuisines.join(', ')} in {r.area}</p>
-        {wide && <p className="mt-4 hidden text-ink-soft md:block">{r.about}</p>}
-        <div className={cx('mt-3', wide && 'md:mt-5')}><Facts r={r} /></div>
-        <ul className="mt-4 flex items-center gap-2 border-t border-line pt-4" aria-label="On the menu">
-          {menu.map((d) => <li key={d.id}><Photo id={d.photo} alt={d.name} sizes="48px" className="size-12 rounded-xl" /></li>)}
-          <li className="ml-1 truncate text-sm text-mute">from <span className="num text-base text-ink">{taka(Math.min(...menu.map((d) => d.price)))}</span></li>
-        </ul>
+      <div className="relative px-5 pt-4 pb-5">
+        <Mark r={r} className="absolute -top-9 left-5 size-16 text-[22px] ring-4 ring-white" />
+        <div className="flex h-7 items-center justify-end"><Rating value={r.rating} count={r.reviews} /></div>
+        <h3 className="display mt-2 truncate text-[22px]"><Link to={`/restaurants/${r.id}`} className="after:absolute after:inset-[-600px_0_0]">{r.name}</Link></h3>
+        <p className="mt-1.5 truncate text-[15px] text-mute">{r.cuisines.join(', ')} in {r.area}</p>
+        <div className="mt-4 border-t border-line pt-4"><Facts r={r} /></div>
       </div>
     </article>
   )
 }
 
-export const DishThumb = ({ id, className = 'size-16' }: { id: string; className?: string }) => <Photo id={dishById(id).photo} alt="" sizes="96px" className={cx('shrink-0 rounded-ctl', className)} />
+export const DishThumb = ({ id, className = 'size-16' }: { id: string; className?: string }) => <Photo id={dishById(id).photo} alt="" sizes="112px" className={cx('shrink-0 rounded-ctl', className)} />

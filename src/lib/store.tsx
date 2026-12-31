@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import { dishById, places } from '../data'
+import { dishById, places, restById } from '../data'
 
 export type Line = { key: string; dish: string; qty: number; unit: number; picks: string[] }
-export const DELIVERY = 49
+export type ToastMsg = { id: number; text: string; dish?: string; cart?: boolean }
 const PROMO = { code: 'FOODZY20', rate: 0.2, cap: 150 }
 
 /** Presentation state only: everything lives in memory and resets on reload. */
@@ -13,21 +13,25 @@ function useStoreValue() {
     { key: 'c', dish: 'mango-cooler', qty: 2, unit: 140, picks: ['350 ml', 'Less ice'] },
   ])
   const [promo, setPromo] = useState<string | null>(null)
+  const [codes, setCodes] = useState<string[]>([])
   const [favs, setFavs] = useState<string[]>(['boro-bari', 'nori-house', 'golir-mor', 'ramen', 'singara'])
   const [place, setPlace] = useState(places[0])
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
+  const [panel, setPanel] = useState<'cart' | 'search' | 'place' | 'menu' | null>(null)
+  const [toast, setToast] = useState<ToastMsg | null>(null)
   const timer = useRef(0)
 
-  const say = useCallback((text: string) => {
+  const say = useCallback((text: string, extra: Partial<ToastMsg> = {}) => {
     window.clearTimeout(timer.current)
-    setToast({ id: Date.now(), text })
-    timer.current = window.setTimeout(() => setToast(null), 2600)
+    setToast({ id: Date.now(), text, ...extra })
+    timer.current = window.setTimeout(() => setToast(null), 3200)
   }, [])
+  const hush = useCallback(() => setToast(null), [])
 
   const add = useCallback((dish: string, qty = 1, unit = dishById(dish).price, picks: string[] = []) => {
     const key = dish + '|' + picks.join('|')
     setLines((ls) => ls.some((l) => l.key === key) ? ls.map((l) => (l.key === key ? { ...l, qty: l.qty + qty } : l)) : [...ls, { key, dish, qty, unit, picks }])
-    say(`${dishById(dish).name} added to your cart`)
+    say(dishById(dish).name, { dish, cart: true })
   }, [say])
 
   const setQty = useCallback((key: string, qty: number) =>
@@ -46,11 +50,11 @@ function useStoreValue() {
     const subtotal = lines.reduce((n, l) => n + l.qty * l.unit, 0)
     const discount = promo ? Math.min(Math.round(subtotal * PROMO.rate), PROMO.cap) : 0
     const vat = Math.round((subtotal - discount) * 0.05)
-    const delivery = count ? DELIVERY : 0
+    const delivery = Math.max(0, ...lines.map((l) => restById(dishById(l.dish).rest).fee))
     return { count, subtotal, discount, vat, delivery, total: subtotal - discount + vat + delivery }
   }, [lines, promo])
 
-  return { lines, add, setQty, totals, promo, applyPromo, clearPromo: () => setPromo(null), favs, toggleFav, place, setPlace, toast, say }
+  return { lines, add, setQty, totals, promo, applyPromo, clearPromo: () => { setPromo(null); setCodes((c) => c.filter((x) => x !== PROMO.code)) }, codes, takeCode: (c: string) => setCodes((x) => [...new Set([...x, c])]), favs, toggleFav, place, setPlace, signedIn, setSignedIn, panel, setPanel, toast, say, hush }
 }
 
 const Ctx = createContext<ReturnType<typeof useStoreValue> | null>(null)

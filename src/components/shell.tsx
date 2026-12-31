@@ -1,100 +1,166 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, Bike, Briefcase, Check, ChevronDown, Compass, Heart, House, LocateFixed, LogIn, MapPin, Search, ShoppingBag, Store, User, UserPlus, Users } from 'lucide-react'
-import { categories, person, places, restaurants } from '../data'
+import { ArrowLeft, ArrowRight, Bike, Briefcase, Check, ChevronDown, Compass, Heart, House, LocateFixed, LogOut, MapPin, Menu, Search, SearchX, ShoppingBag, User, Users, X } from 'lucide-react'
+import { categories, dishById, dishes, person, places, restaurants, restById, taka } from '../data'
 import { useStore } from '../lib/store'
-import { btn, cx, Dropdown, menuItem, Sheet, Tick } from './ui'
-import { Badge, Logo } from './logo'
+import { btn, Button, cx, Dropdown, Field, IconButton, isEmail, menuItem, PageSkeleton, Photo, Rating, Sheet, Stepper, Tick } from './ui'
+import { Badge, Hat, Logo } from './logo'
+import { DishThumb, Mark, Price } from './cards'
 
 const placeIcon = { home: House, work: Briefcase, ma: Users } as Record<string, typeof House>
+const links = [['/', 'Home'], ['/explore', 'Explore'], ['/restaurants', 'Restaurants'], ['/offers', 'Offers'], ['/about', 'About us']] as const
 
+/* ---------- Panels: address, search, cart, tablet menu ---------- */
 export function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { place, setPlace, say } = useStore()
+  const [q, setQ] = useState('')
+  const list = places.filter((p) => (p.label + p.line).toLowerCase().includes(q.toLowerCase()))
   return (
     <Sheet open={open} onClose={onClose} title="Deliver to">
-      <div className="relative"><MapPin className="absolute top-4 left-4 size-5 text-brand" aria-hidden="true" /><input id="loc" aria-label="Search for an address" placeholder="Road, block or landmark" className="field !pl-12" /></div>
+      <div className="relative"><Search className="absolute top-[17px] left-4 size-5 text-mute" aria-hidden="true" /><input aria-label="Search your saved addresses" placeholder="Search your saved addresses" value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-12" /></div>
       <button type="button" className={cx(menuItem, 'mt-3 !px-2 text-brand-deep')} onClick={() => { say('This design does not read your location'); onClose() }}><LocateFixed className="size-5" />Use my current location</button>
       <ul className="mt-2 divide-y divide-line border-t border-line">
-        {places.map((p) => { const I = placeIcon[p.id]; const on = p.id === place.id; return (
+        {list.map((p) => { const I = placeIcon[p.id]; const on = p.id === place.id; return (
           <li key={p.id}><button type="button" aria-pressed={on} onClick={() => { setPlace(p); onClose() }} className="flex w-full items-center gap-4 py-4 text-left">
-            <span className={cx('grid size-11 shrink-0 place-items-center rounded-ctl', on ? 'bg-brand' : 'bg-cream')}><I className="size-5" /></span>
+            <span className={cx('grid size-12 shrink-0 place-items-center rounded-ctl transition', on ? 'bg-brand' : 'bg-cream')}><I className="size-5" /></span>
             <span className="min-w-0 flex-1"><span className="block font-semibold">{p.label}</span><span className="block text-[15px] text-ink-soft">{p.line}</span></span><Tick on={on} round />
           </button></li>) })}
+        {!list.length && <li className="py-8 text-center text-ink-soft">No saved address matches “{q}”.</li>}
       </ul>
     </Sheet>
   )
 }
 
-export function SearchBox({ className, big }: { className?: string; big?: boolean }) {
+const resultRow = 'flex items-center gap-4 rounded-ctl p-2 transition hover:bg-cream'
+function SearchPanel() {
+  const { panel, setPanel } = useStore()
   const go = useNavigate()
-  const submit = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q') ?? '').trim(); go(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore') }
+  const [q, setQ] = useState('')
+  const open = panel === 'search'
+  const close = () => setPanel(null)
+  const t = q.trim().toLowerCase()
+  const foods = t ? dishes.filter((d) => [d.name, d.blurb, ...d.ingredients].join(' ').toLowerCase().includes(t)).slice(0, 5) : []
+  const rests = t ? restaurants.filter((r) => [r.name, r.area, ...r.cuisines].join(' ').toLowerCase().includes(t)).slice(0, 3) : []
+  const submit = (e: FormEvent) => { e.preventDefault(); close(); go(t ? `/explore?q=${encodeURIComponent(q.trim())}` : '/explore') }
   return (
-    <form role="search" onSubmit={submit} className={cx('relative', className)}>
-      <Search className={cx('pointer-events-none absolute left-4 size-5 text-mute', big ? 'top-[22px]' : 'top-3.5')} aria-hidden="true" />
-      <input name="q" type="search" aria-label="Search dishes and kitchens" placeholder={big ? 'Try kacchi' : 'Search food'}
-        className={cx('field !pl-12', big ? '!min-h-16 !rounded-[18px] !pr-36 text-lg shadow-card' : '!min-h-12 !py-2')} />
-      {big && <button className={btn('primary', 'absolute top-2 right-2 !px-6')}>Search</button>}
-    </form>
+    <Sheet open={open} onClose={close} title="Search" side="top" bare>
+      <div className="wrap max-w-[980px]! pt-4 pb-8 md:pt-8 md:pb-10">
+        <form role="search" onSubmit={submit} className="flex items-center gap-2">
+          <div className="relative flex-1"><Search className="absolute top-1/2 left-5 size-5 -translate-y-1/2 text-brand-deep" aria-hidden="true" /><input type="search" autoFocus aria-label="Search dishes and restaurants" placeholder="Search a dish or restaurant" value={q} onChange={(e) => setQ(e.target.value)} className="field !min-h-15 !rounded-full !pl-13 md:text-lg" /></div>
+          <IconButton label="Close search" onClick={close}><X className="size-6" /></IconButton>
+        </form>
+        {!t ? (
+          <div className="mt-7 grid gap-8 md:grid-cols-[1fr_1.5fr]">
+            <div><h2 className="font-bold">Popular searches</h2><div className="mt-3 flex flex-wrap gap-2">{['Kacchi', 'Ramen', 'Burger', 'Singara', 'Pizza', 'Mango'].map((x) => <button key={x} type="button" onClick={() => setQ(x)} className="min-h-11 rounded-full bg-cream px-4.5 font-medium transition hover:bg-brand-soft">{x}</button>)}</div></div>
+            <div><h2 className="font-bold">Jump to a craving</h2><ul className="mt-3 grid grid-cols-2 gap-1 sm:grid-cols-3">{categories.slice(0, 9).map((c) => <li key={c.id}><Link to={`/explore?cat=${c.id}`} onClick={close} className={cx(resultRow, 'gap-3 font-medium')}><Photo id={c.photo} alt="" sizes="48px" className="size-11 rounded-full" />{c.name}</Link></li>)}</ul></div>
+          </div>
+        ) : foods.length + rests.length ? (
+          <div className="mt-6 grid gap-6 md:grid-cols-2 md:gap-10" aria-live="polite">
+            {foods.length > 0 && <div><h2 className="mb-2 font-bold">Food</h2><ul>{foods.map((d) => <li key={d.id}><Link to={`/food/${d.id}`} onClick={close} className={resultRow}><DishThumb id={d.id} className="size-14" /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{d.name}</span><span className="block truncate text-sm text-mute">{restById(d.rest).name}</span></span><Price dish={d} className="text-base" /></Link></li>)}</ul></div>}
+            {rests.length > 0 && <div><h2 className="mb-2 font-bold">Restaurants</h2><ul>{rests.map((r) => <li key={r.id}><Link to={`/restaurants/${r.id}`} onClick={close} className={resultRow}><Mark r={r} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.name}</span><span className="block truncate text-sm text-mute">{r.cuisines.join(', ')} in {r.area}</span></span><Rating value={r.rating} /></Link></li>)}</ul></div>}
+            <button type="button" onClick={submit} className={btn('dark', 'md:col-span-2 md:justify-self-start')}>See all results<ArrowRight className="size-5" /></button>
+          </div>
+        ) : <div className="grid justify-items-center py-12 text-center"><SearchX className="size-9 text-brand" /><p className="mt-3 text-lg font-semibold">Nothing found for “{q.trim()}”</p><p className="text-ink-soft">Try a dish, an ingredient or an area.</p></div>}
+      </div>
+    </Sheet>
   )
 }
 
+function CartDrawer() {
+  const { panel, setPanel, lines, setQty, totals: t } = useStore()
+  const close = () => setPanel(null)
+  return (
+    <Sheet open={panel === 'cart'} onClose={close} title={`Your cart${t.count ? ` (${t.count})` : ''}`} side="right"
+      foot={lines.length ? <><div className="flex items-baseline justify-between"><span className="text-ink-soft">Total with delivery and VAT</span><span className="num text-[26px]">{taka(t.total)}</span></div><div className="mt-4 grid grid-cols-[1fr_1.5fr] gap-2"><Link to="/cart" onClick={close} className={btn('line')}>View cart</Link><Link to="/checkout" onClick={close} className={btn()}>Checkout<ArrowRight className="size-5" /></Link></div></> : undefined}>
+      {lines.length ? (
+        <ul className="divide-y divide-line">
+          {lines.map((l) => { const d = dishById(l.dish); return (
+            <li key={l.key} className="flex gap-4 py-4"><DishThumb id={d.id} className="size-20" />
+              <div className="min-w-0 flex-1"><p className="leading-snug font-semibold"><Link to={`/food/${d.id}`} onClick={close} className="hover:text-brand-deep">{d.name}</Link></p><p className="truncate text-sm text-mute">{l.picks.join(', ') || restById(d.rest).name}</p>
+                <div className="mt-2 flex items-center justify-between"><Stepper small removable qty={l.qty} onChange={(n) => setQty(l.key, n)} /><span className="num text-lg">{taka(l.unit * l.qty)}</span></div></div></li>) })}
+        </ul>
+      ) : (
+        <div className="grid h-full place-content-center justify-items-center py-12 text-center"><span className="grid size-24 place-items-center rounded-full bg-cream text-brand"><Hat className="w-14" /></span><p className="display mt-5 text-[24px]">Nothing here yet</p><p className="mt-2 max-w-[28ch] text-ink-soft">Add a dish and it will wait for you here.</p><Link to="/explore" onClick={close} className={btn('primary', 'mt-6')}>Explore food</Link></div>
+      )}
+    </Sheet>
+  )
+}
+
+function MenuDrawer() {
+  const { panel, setPanel, signedIn, setSignedIn } = useStore()
+  const close = () => setPanel(null)
+  return (
+    <Sheet open={panel === 'menu'} onClose={close} title="Menu" side="right"
+      foot={signedIn ? <Button kind="line" className="w-full" onClick={() => { setSignedIn(false); close() }}><LogOut className="size-5" />Log out</Button> : <div className="grid grid-cols-2 gap-2"><Link to="/login" onClick={close} className={btn('line')}>Log in</Link><Link to="/signup" onClick={close} className={btn('dark')}>Sign up</Link></div>}>
+      <nav aria-label="All pages"><ul className="space-y-1">{[...links, ['/track', 'Track your order'], ['/profile', 'Your profile']].map(([to, t]) => <li key={to}><NavLink to={to} end={to === '/'} onClick={close} className={({ isActive }) => cx('display flex min-h-14 items-center justify-between rounded-ctl px-4 text-[22px] transition', isActive ? 'bg-brand' : 'hover:bg-cream')}>{t}<ArrowRight className="size-5" /></NavLink></li>)}</ul></nav>
+    </Sheet>
+  )
+}
+
+/* ---------- Header ---------- */
+const titles: Record<string, string> = { '/explore': 'Explore food', '/restaurants': 'Restaurants', '/offers': 'Offers', '/about': 'About us', '/cart': 'Your cart', '/checkout': 'Checkout', '/track': 'Your order', '/profile': 'Profile' }
+const CountDot = ({ n, className }: { n: number; className?: string }) => n ? <span key={n} className={cx('num bump grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs', className)}>{n}</span> : null
+
 function Header() {
-  const { place, totals } = useStore()
-  const [loc, setLoc] = useState(false)
+  const { place, totals, setPanel, signedIn, setSignedIn, say } = useStore()
   const { pathname } = useLocation()
   const go = useNavigate()
+  const [down, setDown] = useState(false)
+  useEffect(() => { const f = () => setDown(window.scrollY > 12); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   const home = pathname === '/'
-  const title = pathname.startsWith('/explore') ? 'Explore' : pathname === '/restaurants' ? 'Kitchens' : pathname === '/cart' ? 'Your cart' : pathname === '/checkout' ? 'Checkout' : pathname === '/track' ? 'Your order' : pathname === '/profile' ? 'Profile' : ''
   const bare = pathname.startsWith('/food/') || pathname.startsWith('/restaurants/')
-  const nav = ({ isActive }: { isActive: boolean }) => cx('relative py-2 font-medium transition hover:text-brand-deep after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[3px] after:rounded-full after:bg-brand after:transition after:origin-left', isActive ? 'after:scale-x-100' : 'after:scale-x-0')
   return (
     <>
       {/* Desktop and tablet */}
-      <header className="sticky top-0 z-40 hidden border-b border-line bg-paper md:block">
-        <div className="wrap flex h-[76px] items-center gap-5 lg:gap-7">
+      <header className={cx('sticky top-0 z-40 hidden bg-paper transition-shadow duration-300 md:block', down && 'shadow-[0_1px_0_var(--color-line),0_12px_30px_-18px_rgb(32_33_36/.3)]')}>
+        <div className="wrap flex h-[80px] items-center gap-3 lg:gap-4 xl:gap-5">
           <Logo />
-          <button type="button" onClick={() => setLoc(true)} className="flex min-h-11 min-w-0 items-center gap-2 rounded-ctl px-2 text-left transition hover:bg-cream">
-            <MapPin className="size-5 shrink-0 text-brand" />
-            <span className="min-w-0"><span className="block text-[13px] leading-tight text-mute">Deliver to {place.label}</span><span className="block max-w-[190px] truncate text-[15px] leading-tight font-semibold">{place.line}</span></span>
-            <ChevronDown className="size-4 shrink-0" />
+          <button type="button" aria-label={`Deliver to ${place.label}, ${place.line}. Change`} onClick={() => setPanel('place')} className="flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-cream py-1.5 pr-3 pl-3 text-left transition hover:bg-brand-soft">
+            <MapPin className="size-[18px] shrink-0 text-brand-deep" /><span className="max-w-[200px] truncate text-[15px] font-semibold lg:max-xl:hidden">{place.line}</span><span className="hidden text-[15px] font-semibold lg:max-xl:inline">{place.label}</span><ChevronDown className="size-4 shrink-0" />
           </button>
-          <nav aria-label="Main" className="ml-auto flex gap-6 lg:gap-8">
-            <NavLink to="/explore" className={nav}>Explore</NavLink><NavLink to="/restaurants" className={nav}>Kitchens</NavLink><NavLink to="/track" className={cx(nav({ isActive: pathname === '/track' }), 'hidden lg:block')}>Track order</NavLink>
-          </nav>
-          {!home && <SearchBox className="hidden w-60 xl:block" />}
-          <Dropdown label="Account menu" className="grid size-12 place-items-center rounded-full border-[1.5px] border-line bg-white transition hover:border-ink" trigger={<User className="size-5" />}>
-            {(close) => <>
-              <div className="px-3 pt-2 pb-3"><p className="font-semibold">{person.name}</p><p className="text-sm text-mute">{person.email}</p></div>
-              <div className="border-t border-line pt-2">
-                {([['/profile', User, 'Your profile'], ['/profile?tab=favourites', Heart, 'Favourites'], ['/track', Bike, 'Track order'], ['/login', LogIn, 'Log in'], ['/signup', UserPlus, 'Create account']] as const).map(([to, I, t]) => <Link key={to} to={to} onClick={close} className={menuItem}><I className="size-[18px] text-mute" />{t}</Link>)}
-              </div>
-            </>}
-          </Dropdown>
-          <Link to="/cart" className={btn('dark', '-ml-2 !px-4')} aria-label={`Cart, ${totals.count} items`}><ShoppingBag className="size-5" /><span className="num translate-y-px text-lg">{totals.count}</span></Link>
+          <nav aria-label="Main" className="mx-auto hidden lg:block"><ul className="flex">
+            {links.map(([to, t]) => <li key={to}><NavLink to={to} end={to === '/'} className={({ isActive }) => cx('relative grid min-h-11 place-items-center px-2.5 text-[15px] whitespace-nowrap font-semibold transition xl:px-4', isActive ? '' : 'text-ink-soft hover:text-ink')}>{({ isActive }) => <>{t}{isActive && <motion.span layoutId="nav-line" transition={{ type: 'spring', stiffness: 460, damping: 38 }} className="absolute inset-x-2.5 bottom-0.5 h-[3px] rounded-full bg-brand xl:inset-x-4" />}</>}</NavLink></li>)}
+          </ul></nav>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <IconButton label="Search" onClick={() => setPanel('search')} className="!size-12 !bg-transparent hover:!bg-cream"><Search className="size-[22px]" /></IconButton>
+            <button type="button" onClick={() => setPanel('cart')} aria-label={`Open cart, ${totals.count} items`} className={btn('primary', '!gap-2.5 !px-4.5')}><ShoppingBag className="size-5" /><span key={totals.count} className="num bump">{totals.count}</span></button>
+            <div className="hidden items-center gap-2 lg:flex">
+              {signedIn ? (
+                <Dropdown label="Account menu" className="num grid size-12 place-items-center rounded-full bg-ink text-white transition hover:bg-[#3a3b40]" trigger="SR">
+                  {(close) => <>
+                    <div className="px-3.5 pt-2 pb-3"><p className="font-bold">{person.name}</p><p className="text-sm text-mute">{person.email}</p></div>
+                    <div className="border-t border-line pt-2">{([['/profile', User, 'Your profile'], ['/profile?tab=favourites', Heart, 'Favourites'], ['/track', Bike, 'Track order']] as const).map(([to, I, t]) => <Link key={to} to={to} onClick={close} className={menuItem}><I className="size-[18px] text-mute" />{t}</Link>)}
+                      <button type="button" className={menuItem} onClick={() => { close(); setSignedIn(false); say('You are logged out') }}><LogOut className="size-[18px] text-mute" />Log out</button></div>
+                  </>}
+                </Dropdown>
+              ) : <><Link to="/login" className={btn('ghost', '!px-4 max-xl:!hidden')}>Log in</Link><Link to="/signup" className={btn('dark', '!px-5')}>Sign up</Link></>}
+            </div>
+            <IconButton label="Menu" onClick={() => setPanel('menu')} className="!size-12 !bg-cream lg:!hidden"><Menu className="size-[22px]" /></IconButton>
+          </div>
         </div>
       </header>
 
       {/* Phone */}
       {!bare && (
-        <header className="sticky top-0 z-40 bg-paper pt-[env(safe-area-inset-top)] md:hidden">
+        <header className={cx('sticky top-0 z-40 pt-[env(safe-area-inset-top)] md:hidden', home ? 'bg-brand' : 'border-b border-line bg-paper')}>
           {home ? (
             <div className="flex items-center gap-3 px-4 py-2.5">
               <Badge className="size-11 shrink-0" />
-              <button type="button" onClick={() => setLoc(true)} className="min-w-0 flex-1 text-left">
-                <span className="flex items-center gap-1 text-[13px] leading-tight text-mute">Deliver to {place.label}<ChevronDown className="size-3.5" /></span><span className="block truncate leading-snug font-semibold">{place.line}</span>
+              <button type="button" onClick={() => setPanel('place')} className="min-w-0 flex-1 text-left">
+                <span className="flex items-center gap-1 text-[13px] leading-tight font-medium">Deliver to {place.label}<ChevronDown className="size-3.5" /></span><span className="block truncate leading-snug font-bold">{place.line}</span>
               </button>
-              <Link to="/profile" aria-label="Profile" className="num grid size-11 shrink-0 place-items-center rounded-full bg-cream text-lg"><span className="translate-y-px">SR</span></Link>
+              <IconButton label="Menu" onClick={() => setPanel('menu')} className="!bg-ink !text-white"><Menu className="size-5" /></IconButton>
             </div>
           ) : (
-            <div className="flex h-15 items-center gap-1 border-b border-line px-2">
-              <button type="button" aria-label="Back" onClick={() => go(-1)} className="grid size-11 place-items-center rounded-full active:bg-cream"><ArrowLeft className="size-6" /></button>
-              <span className="display translate-y-px text-[24px]">{title}</span>
+            <div className="flex h-15 items-center gap-1 px-2">
+              <button type="button" aria-label="Back" onClick={() => (window.history.length > 1 ? go(-1) : go('/'))} className="grid size-11 place-items-center rounded-full active:bg-cream"><ArrowLeft className="size-6" /></button>
+              <span className="display flex-1 truncate text-[20px]">{titles[pathname] ?? 'Page not found'}</span>
+              {!['/cart', '/checkout'].includes(pathname) && <IconButton label="Search" onClick={() => setPanel('search')} className="!bg-transparent"><Search className="size-[22px]" /></IconButton>}
             </div>
           )}
         </header>
       )}
-      <LocationSheet open={loc} onClose={() => setLoc(false)} />
     </>
   )
 }
@@ -105,17 +171,15 @@ function BottomNav() {
   if (pathname.startsWith('/food/') || pathname === '/cart' || pathname === '/checkout') return null
   const items = [['/', House, 'Home'], ['/explore', Compass, 'Explore'], ['/cart', ShoppingBag, 'Cart'], ['/track', Bike, 'Orders'], ['/profile', User, 'Profile']] as const
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="grid grid-cols-5 px-1 py-2">
-        {items.map(([to, I, t]) => (
-          <li key={to}><NavLink to={to} end={to === '/'} className="flex flex-col items-center gap-0.5 rounded-xl text-[13px] font-medium">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 rounded-t-[24px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--color-line),0_-12px_30px_-16px_rgb(32_33_36/.25)] md:hidden">
+      <ul className="grid grid-cols-5 px-2 py-2">
+        {items.map(([to, I, t]) => to === '/cart' ? (
+          <li key={to} className="grid place-items-center"><Link to={to} aria-label={`Cart, ${totals.count} items`} className="relative grid size-13 place-items-center rounded-full bg-ink text-white transition active:scale-95"><ShoppingBag className="size-[22px]" /><CountDot n={totals.count} className="absolute -top-0.5 -right-0.5 bg-brand text-ink ring-2 ring-white" /></Link></li>
+        ) : (
+          <li key={to}><NavLink to={to} end={to === '/'} className="flex flex-col items-center gap-0.5 rounded-xl text-[13px]">
             {({ isActive }) => <>
-              <span className="relative grid h-8 w-16 place-items-center">
-                {isActive && <motion.span layoutId="nav-pill" transition={{ type: 'spring', stiffness: 480, damping: 38 }} className="absolute inset-0 rounded-full bg-brand" />}
-                <I className="relative size-[22px]" strokeWidth={isActive ? 2.4 : 1.9} />
-                {to === '/cart' && totals.count > 0 && <span className="num absolute -top-1 right-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[13px] leading-none text-white"><span className="translate-y-px">{totals.count}</span></span>}
-              </span>
-              <span className={isActive ? 'font-semibold' : 'text-ink-soft'}>{t}</span>
+              <span className="relative grid h-8 w-14 place-items-center">{isActive && <motion.span layoutId="nav-pill" transition={{ type: 'spring', stiffness: 480, damping: 38 }} className="absolute inset-0 rounded-full bg-brand" />}<I className="relative size-[22px]" strokeWidth={isActive ? 2.4 : 1.9} /></span>
+              <span className={isActive ? 'font-bold' : 'font-medium text-ink-soft'}>{t}</span>
             </>}
           </NavLink></li>
         ))}
@@ -124,16 +188,18 @@ function BottomNav() {
   )
 }
 
-function Toast() {
-  const { toast } = useStore()
+export function Toast() {
+  const { toast, setPanel, hush } = useStore()
   const { pathname } = useLocation()
-  const high = pathname.startsWith('/food/') || pathname === '/cart' || pathname === '/checkout'
+  const high = pathname.startsWith('/food/') || pathname === '/cart' || ['/checkout', '/login', '/signup', '/forgot'].includes(pathname)
   return (
-    <div role="status" className={cx('pointer-events-none fixed inset-x-4 z-50 flex justify-center md:bottom-8', high ? 'bottom-28' : 'bottom-24')}>
-      <AnimatePresence>
+    <div role="status" className={cx('pointer-events-none fixed inset-x-4 z-50 flex justify-center md:inset-x-auto md:right-8 md:bottom-8', high ? 'bottom-28' : 'bottom-26')}>
+      <AnimatePresence mode="popLayout">
         {toast && (
-          <motion.div key={toast.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2 }} className="on-dark pointer-events-auto flex max-w-md items-center gap-3 rounded-ctl bg-ink py-3 pr-5 pl-3 text-[15px] font-medium text-white shadow-lift">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-leaf"><Check className="size-4" strokeWidth={3} /></span>{toast.text}
+          <motion.div key={toast.id} initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }} className="on-dark pointer-events-auto flex w-full max-w-[400px] items-center gap-3 rounded-[20px] bg-ink p-2.5 text-[15px] text-white shadow-lift md:w-auto md:min-w-[320px]">
+            {toast.dish ? <DishThumb id={toast.dish} className="size-13 !rounded-[13px]" /> : <span className="m-1 grid size-9 shrink-0 place-items-center rounded-full bg-leaf"><Check className="size-5" strokeWidth={3} /></span>}
+            <span className="min-w-0 flex-1 leading-snug">{toast.cart && <span className="block text-sm text-white/70">Added to cart</span>}<span className={cx('block font-semibold', toast.cart && 'truncate')}>{toast.text}</span></span>
+            {toast.cart ? <button type="button" onClick={() => { hush(); setPanel('cart') }} className="min-h-11 rounded-full bg-brand px-4 font-semibold text-ink transition hover:bg-brand-hover">View</button> : <button type="button" aria-label="Dismiss" onClick={hush} className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white"><X className="size-4" /></button>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -141,38 +207,69 @@ function Toast() {
   )
 }
 
-function Footer() {
-  const col = (h: string, links: [string, string][]) => <div><h3 className="font-semibold">{h}</h3><ul className="mt-3 space-y-1">{links.map(([t, to]) => <li key={t}><Link to={to} className="inline-flex min-h-9 items-center text-white/75 transition hover:text-brand">{t}</Link></li>)}</ul></div>
+/* ---------- Footer ---------- */
+function Newsletter() {
+  const [done, setDone] = useState(false)
   return (
-    <footer className="on-dark overflow-hidden bg-ink pb-24 text-white md:pb-0">
-      <div className="wrap grid gap-10 pt-14 md:grid-cols-[1.4fr_2fr] md:pt-20">
-        <div><Logo light /><p className="mt-5 max-w-[34ch] text-lg text-white/80">Good food from the kitchens down your road.</p>
-          <p className="mt-6 flex items-center gap-2 text-white/75"><Store className="size-5 text-brand" />{restaurants.length} kitchens, open 6 AM to 3 AM</p></div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {col('Eat', [...categories.slice(0, 4).map((c): [string, string] => [c.name, `/explore?cat=${c.id}`]), ['All food', '/explore']])}
-          {col('Kitchens', [...restaurants.slice(0, 4).map((r): [string, string] => [r.name, `/restaurants/${r.id}`]), ['All kitchens', '/restaurants']])}
-          {col('You', [['Your profile', '/profile'], ['Track an order', '/track'], ['Your cart', '/cart'], ['Log in', '/login'], ['Create account', '/signup']])}
+    <div className="grid items-end gap-8 pb-12 md:pb-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+      <div><h2 className="display text-[34px] md:text-[52px]">One good dish in your inbox, every Friday.</h2><p className="mt-4 max-w-[46ch] text-white/75 md:text-lg">A new menu, a code worth using and nothing else.</p></div>
+      {done ? <p role="status" className="flex items-center gap-4 rounded-card bg-white/10 p-5"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf"><Check className="size-5" strokeWidth={3} /></span><span><span className="block font-semibold">You are on the list</span><span className="text-white/75">This is a design preview, so nothing was sent or saved.</span></span></p> : (
+        <form onSubmit={(e) => { e.preventDefault(); setDone(true) }} className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          <Field label="Email" type="email" placeholder="you@example.com" autoComplete="off" required check={isEmail} className="flex-1 [&_.field]:text-ink [&_[role=alert]]:!text-[#ffb59e]" />
+          <button className={btn('primary', 'min-h-[54px] sm:mt-[29px]')}>Subscribe</button>
+        </form>
+      )}
+    </div>
+  )
+}
+
+function Footer() {
+  const col = (h: string, items: [string, string][]) => <div><h3 className="font-bold">{h}</h3><ul className="mt-3 space-y-0.5">{items.map(([t, to]) => <li key={t}><Link to={to} className="inline-flex min-h-10 items-center text-white/70 transition hover:text-brand">{t}</Link></li>)}</ul></div>
+  return (
+    <footer className="on-dark overflow-hidden bg-ink pb-28 text-white md:pb-0">
+      <div className="checker h-7 [--a:var(--color-brand)]" aria-hidden="true" />
+      <div className="wrap pt-14 md:pt-20">
+        <Newsletter />
+        <div className="grid gap-10 border-t border-white/15 pt-12 md:grid-cols-[1.3fr_2.4fr] md:pt-14">
+          <div><Logo light /><p className="display mt-6 text-[26px]">Good Food.<br />Great Moments.</p></div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-4">
+            {col('Eat', [...categories.slice(0, 4).map((c): [string, string] => [c.name, `/explore?cat=${c.id}`]), ['All food', '/explore']])}
+            {col('Restaurants', [...restaurants.slice(0, 4).map((r): [string, string] => [r.name, `/restaurants/${r.id}`]), ['All restaurants', '/restaurants']])}
+            {col('FOODZY', [['Offers', '/offers'], ['About us', '/about'], ['How it works', '/#how']])}
+            {col('You', [['Your profile', '/profile'], ['Track an order', '/track'], ['Your cart', '/cart'], ['Log in', '/login'], ['Sign up', '/signup']])}
+          </div>
         </div>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 py-7 text-sm text-white/60 md:flex-row md:items-center md:justify-between md:gap-8"><p className="max-w-[80ch]">© 2026 FOODZY. A UI design concept: restaurants, prices, ratings and people are sample content. Photos from Unsplash.</p><p className="shrink-0 text-base text-white/80 max-md:order-first">Built by <span className="font-bold text-white">Tariful Hoque</span></p></div>
       </div>
-      <div className="wrap mt-12 text-sm text-white/65"><div className="flex flex-col gap-3 border-t border-white/15 py-6 md:flex-row md:items-center md:justify-between md:gap-8"><p>© 2026 FOODZY. UI design concept: kitchens, prices, people and reviews are sample content. Photos from Unsplash.</p><p className="shrink-0 text-base text-white/80 max-md:order-first">Built by <span className="font-semibold text-white">Tariful Hoque</span></p></div></div>
     </footer>
   )
 }
 
 export function Shell() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
+  const { pathname, hash } = useLocation()
+  const { panel, setPanel } = useStore()
+  useEffect(() => {
+    const el = hash && document.getElementById(hash.slice(1))
+    if (el) el.scrollIntoView(); else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash])
+  useEffect(() => {
+    const id = pathname.split('/')[2]
+    const name = pathname.startsWith('/food/') ? dishById(id)?.name : pathname.startsWith('/restaurants/') ? restById(id)?.name : titles[pathname]
+    document.title = name ? `${name} | FOODZY` : 'FOODZY food delivery'
+  }, [pathname])
   return (
     <>
       <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-3 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <Header />
-      <main id="main" key={pathname} className="page"><Outlet /></main>
-      {!['/cart', '/checkout'].includes(pathname) && <div className={pathname === '/' ? '' : 'max-md:hidden'}><Footer /></div>}
-      <BottomNav /><Toast />
+      <main id="main" key={pathname} className="page min-h-dvh"><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></main>
+      {!['/cart', '/checkout'].includes(pathname) && <div className={cx(!['/', '/about', '/offers'].includes(pathname) && 'max-md:hidden')}><Footer /></div>}
+      <BottomNav />
+      <LocationSheet open={panel === 'place'} onClose={() => setPanel(null)} />
+      <SearchPanel /><CartDrawer /><MenuDrawer /><Toast />
     </>
   )
 }
 
 export function StickyBar({ children }: { children: ReactNode }) {
-  return <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] md:hidden">{children}</div>
+  return <div className="fixed inset-x-0 bottom-0 z-40 rounded-t-[24px] bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line),0_-12px_30px_-16px_rgb(32_33_36/.25)] md:hidden">{children}</div>
 }

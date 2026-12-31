@@ -17,8 +17,8 @@ function Orders({ limit }: { limit?: number }) {
       {pastOrders.slice(0, limit).map((o) => { const r = restById(o.rest); const bad = o.status === 'Cancelled'; return (
         <li key={o.token} className="rounded-card bg-white p-4 shadow-card md:p-5">
           <div className="flex items-start gap-4 md:gap-6">
-            <div className="w-16 shrink-0 border-r-2 border-dashed border-line md:w-20"><p className="text-sm text-mute">Token</p><p className="num text-[34px] leading-none md:text-[42px]">{o.token}</p></div>
-            <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><h3 className="display truncate text-[23px]"><Link to={`/restaurants/${r.id}`} className="hover:text-brand-deep">{r.name}</Link></h3><span className="num text-[22px]">{taka(o.total)}</span></div><p className="text-[15px] text-mute">{o.when}</p></div>
+            <div className="w-16 shrink-0 border-r-2 border-dashed border-line md:w-20"><p className="text-sm text-mute">Token</p><p className="num text-[29px] leading-none md:text-[35px]">{o.token}</p></div>
+            <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><h3 className="display truncate text-[19px]"><Link to={`/restaurants/${r.id}`} className="hover:text-brand-deep">{r.name}</Link></h3><span className="num text-[18px]">{taka(o.total)}</span></div><p className="text-[15px] text-mute">{o.when}</p></div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4"><div className="flex gap-1.5">{o.items.map((i) => <DishThumb key={i} id={i} className="size-12" />)}</div><p className="min-w-0 flex-1 truncate text-[15px] text-ink-soft max-md:hidden">{o.items.map((i) => dishById(i).name).join(', ')}</p><span className={cx('text-[15px] font-semibold max-md:ml-auto', bad ? 'text-[#b22713]' : 'text-leaf-deep')}>{o.status}</span><Button kind="soft" className="!min-h-11 !px-4 max-md:w-full" onClick={() => { o.items.forEach((i) => add(i)); say(`Token ${o.token} is back in your cart`) }}><RotateCcw className="size-4" />Order again</Button></div>
         </li>) })}
@@ -33,15 +33,15 @@ export default function Profile() {
   const [edit, setEdit] = useState(false)
   const pick = (t: Tab) => setParams(t === 'profile' ? {} : { tab: t }, { replace: true })
   useEffect(() => { document.querySelector('[aria-label="Profile sections"] [aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [tab])
-  const head = (t: string, side?: React.ReactNode) => <div className="mb-5 flex min-h-11 items-center justify-between gap-4"><h2 className="display text-[30px] md:text-[38px]">{t}</h2>{side}</div>
+  const head = (t: string, side?: React.ReactNode) => <div className="mb-5 flex min-h-11 items-center justify-between gap-4"><h2 className="display text-[25px] md:text-[32px]">{t}</h2>{side}</div>
   const favR = restaurants.filter((r) => favs.includes(r.id)); const favD = dishes.filter((d) => favs.includes(d.id))
 
   return (
     <div className="pb-28 md:pb-24">
-      <section className="bg-brand"><div className="wrap flex items-center gap-4 py-6 md:gap-7 md:py-12">
-        <span className="num grid size-20 shrink-0 place-items-center rounded-full bg-cream text-[34px] md:size-28 md:text-[48px]"><span className="translate-y-0.5">SR</span></span>
-        <div className="min-w-0"><h1 className="display text-[34px] md:text-[56px]">{person.name}</h1><p className="mt-1 md:text-lg">Eating with us since {person.since}</p></div>
-        <dl className="ml-auto hidden gap-10 text-right lg:flex">{[['Orders', '38'], ['Balance', '৳240'], ['Favourites', String(favs.length)]].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt>{k}</dt><dd className="num text-[44px] leading-none">{v}</dd></div>)}</dl>
+      <section className="relative overflow-hidden bg-brand"><div aria-hidden="true" className="checker absolute -top-24 -right-16 size-[420px] rotate-12 [--a:#ff8152] [--s:34px]" /><div className="wrap relative flex items-center gap-4 py-6 md:gap-7 md:py-12">
+        <span className="num grid size-20 shrink-0 place-items-center rounded-full bg-ink text-white text-[29px] md:size-28 md:text-[40px]"><span className="translate-y-0.5">SR</span></span>
+        <div className="min-w-0"><h1 className="display text-[29px] md:text-[47px]">{person.name}</h1><p className="mt-1 md:text-lg">Eating with us since {person.since}</p></div>
+        <dl className="ml-auto hidden gap-10 text-right lg:flex">{[['Orders', '38'], ['Balance', '৳240'], ['Favourites', String(favs.length)]].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt>{k}</dt><dd className="num text-[37px] leading-none">{v}</dd></div>)}</dl>
       </div></section>
       <div className="wrap grid gap-6 max-lg:!px-0 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14 lg:pt-10">
         <nav aria-label="Profile sections" className="border-b border-line bg-paper max-lg:sticky max-lg:top-15 max-lg:z-30 md:max-lg:top-[76px] lg:border-0"><ul className="scroll-x gap-1 max-lg:px-3 lg:sticky lg:top-28 lg:flex-col">
@@ -57,12 +57,12 @@ export default function Profile() {
           </>}
           {tab === 'orders' && <>{head('Order history')}<Orders /></>}
           {tab === 'addresses' && <>{head('Saved addresses')}<ul className="grid gap-4 md:grid-cols-2">
-            {places.map((p) => { const on = p.id === place.id; return <li key={p.id} className={cx('flex flex-col rounded-card border-2 bg-white p-5', on ? 'border-brand' : 'border-line')}><div className="flex items-center gap-3">{p.id === 'home' ? <House className="size-5" /> : <MapPin className="size-5" />}<h3 className="display translate-y-px text-[24px]">{p.label}</h3></div><p className="mt-3 font-medium">{p.line}</p><p className="mb-4 text-[15px] text-mute">{p.note}</p><div className="mt-auto">{on ? <p className="flex min-h-11 items-center font-semibold text-leaf-deep">Delivering here</p> : <Button kind="soft" className="!min-h-11 !px-4" onClick={() => { setPlace(p); say(`Delivering to ${p.label} now`) }}>Deliver here</Button>}</div></li> })}
+            {places.map((p) => { const on = p.id === place.id; return <li key={p.id} className={cx('flex flex-col rounded-card border-2 bg-white p-5', on ? 'border-brand' : 'border-line')}><div className="flex items-center gap-3">{p.id === 'home' ? <House className="size-5" /> : <MapPin className="size-5" />}<h3 className="display text-[20px]">{p.label}</h3></div><p className="mt-3 font-medium">{p.line}</p><p className="mb-4 text-[15px] text-mute">{p.note}</p><div className="mt-auto">{on ? <p className="flex min-h-11 items-center font-semibold text-leaf-deep">Delivering here</p> : <Button kind="soft" className="!min-h-11 !px-4" onClick={() => { setPlace(p); say(`Delivering to ${p.label} now`) }}>Deliver here</Button>}</div></li> })}
             <li><button type="button" onClick={() => say('Add address, design only')} className="grid h-full min-h-44 w-full place-items-center rounded-card border-2 border-dashed border-[#cfcac1] font-semibold transition hover:border-ink hover:bg-cream"><span className="grid justify-items-center gap-2"><Plus className="size-6 text-brand-deep" />Add an address</span></button></li></ul></>}
-          {tab === 'favourites' && <>{head('Favourite kitchens')}
-            {favR.length ? <div className="grid gap-5 md:grid-cols-2">{favR.map((r, i) => <RestaurantCard key={r.id} r={r} wide={i === 0 && favR.length % 2 === 1} />)}</div> : <p className="rounded-card bg-cream p-8 text-ink-soft">No kitchens saved yet. Tap the heart on one you like. <Link to="/restaurants" className="font-semibold text-ink underline">Browse kitchens</Link></p>}
+          {tab === 'favourites' && <>{head('Favourite restaurants')}
+            {favR.length ? <div className="grid gap-5 md:grid-cols-2">{favR.map((r) => <RestaurantCard key={r.id} r={r} />)}</div> : <p className="rounded-card bg-cream p-8 text-ink-soft">No restaurants saved yet. Tap the heart on one you like. <Link to="/restaurants" className="font-semibold text-ink underline">Browse restaurants</Link></p>}
             {favD.length > 0 && <div className="mt-10">{head('Favourite dishes')}<div className="grid gap-4 md:grid-cols-2">{favD.map((d) => <DishRow key={d.id} dish={d} />)}</div></div>}</>}
-          {tab === 'settings' && <>{head('Account settings')}<div className="divide-y divide-line border-y border-line"><Toggle start label="Order updates" note="When the lid comes off, when the rider leaves, when they arrive" /><Toggle label="Offers and new kitchens" note="Twice a week at most" /><Toggle start label="Save paper" note="Skip printed receipts and cutlery" /><Toggle label="Vegetarian first" note="Show vegetarian dishes at the top" /></div>
+          {tab === 'settings' && <>{head('Account settings')}<div className="divide-y divide-line border-y border-line"><Toggle start label="Order updates" note="When the lid comes off, when the rider leaves, when they arrive" /><Toggle label="Offers and new restaurants" note="Twice a week at most" /><Toggle start label="Save paper" note="Skip printed receipts and cutlery" /><Toggle label="Vegetarian first" note="Show vegetarian dishes at the top" /></div>
             <div className="mt-8 flex flex-wrap gap-3"><Link to="/forgot" className={btn('line')}>Change password</Link><Link to="/login" className={btn('line', 'text-[#b22713]')}><LogOut className="size-4" />Log out</Link></div></>}
         </div>
       </div>

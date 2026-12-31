@@ -1,34 +1,70 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Heart, Minus, Plus, Star, Trash2, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ArrowRight, Check, Heart, Minus, Plus, Star, Trash2, X } from 'lucide-react'
+import type { PlateShot } from '../data'
 import { useStore } from '../lib/store'
 import { Hat } from './logo'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-/* ---------- Photo ---------- */
+/* ---------- Photos ---------- */
 const url = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=72`
+const srcSet = (id: string) => [240, 400, 640, 900, 1300, 1900].map((w) => `${url(id, w)} ${w}w`).join(', ')
 
-export function Photo({ id, alt, sizes = '100vw', className, eager, style }: { id: string; alt: string; sizes?: string; className?: string; eager?: boolean; style?: CSSProperties }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) return <div role="img" aria-label={alt} className={cx('grid place-items-center bg-cream text-brand', className)}><Hat className="w-12 opacity-60" /></div>
+type PhotoProps = { id: string; alt: string; sizes?: string; className?: string; eager?: boolean; style?: CSSProperties }
+
+/** Responsive photo with a shimmer while it loads and a branded fallback if it cannot load. */
+export function Photo({ id, alt, sizes = '100vw', className, eager, style }: PhotoProps) {
+  const [state, setState] = useState<'wait' | 'ok' | 'bad'>('wait')
+  if (state === 'bad') return <div role="img" aria-label={alt} className={cx('grid place-items-center bg-brand-soft text-brand', className)}><Hat className="w-12 opacity-60" /></div>
   return (
-    <img src={url(id, 800)} srcSet={[240, 400, 640, 900, 1300, 1900].map((w) => `${url(id, w)} ${w}w`).join(', ')} sizes={sizes} alt={alt} style={style}
-      loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} onError={() => setFailed(true)} className={cx('bg-[#ece7de] object-cover', className)} />
+    <img ref={(el) => { if (el?.complete && el.naturalWidth && state === 'wait') setState('ok') }}
+      src={url(id, 800)} srcSet={srcSet(id)} sizes={sizes} alt={alt} style={style} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'}
+      onLoad={() => setState('ok')} onError={() => setState('bad')} className={cx('object-cover', state === 'wait' && 'skeleton', className)} />
   )
+}
+
+/** Cuts a plate out of an overhead photo, so it can sit on any colour. `size` is the rendered width for picking a file. */
+export function Plate({ shot, size, className, alt = '', eager }: { shot: PlateShot; size: number; className?: string; alt?: string; eager?: boolean }) {
+  const w = 1 / (2 * shot.r)
+  return (
+    <span className={cx('relative block aspect-square overflow-hidden rounded-full', className)}>
+      <img src={url(shot.id, 900)} srcSet={srcSet(shot.id)} sizes={`${Math.round(size * w)}px`} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'}
+        className="absolute h-auto max-w-none" style={{ width: `${w * 100}%`, left: `${(0.5 - shot.cx * w) * 100}%`, top: `${(0.5 - shot.cy * w) * 100}%` }} />
+    </span>
+  )
+}
+
+/* ---------- Motion ---------- */
+/** Fades a block up once as it scrolls into view. Plain markup when the visitor prefers less motion. */
+export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  if (useReducedMotion()) return <div className={className}>{children}</div>
+  return <motion.div className={className} initial={{ opacity: 0, y: 26 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '0px 0px -60px' }} transition={{ duration: 0.55, delay, ease: [0.2, 0.7, 0.2, 1] }}>{children}</motion.div>
 }
 
 /* ---------- Buttons ---------- */
 const kinds = {
   primary: 'bg-brand text-ink hover:bg-brand-hover active:bg-[#f45f28]',
-  dark: 'bg-ink text-white hover:bg-[#36373b]',
+  dark: 'bg-ink text-white hover:bg-[#3a3b40]',
+  light: 'bg-white text-ink hover:bg-cream',
   line: 'border-[1.5px] border-line bg-white hover:border-ink',
-  soft: 'bg-cream text-ink hover:bg-[#ffeeda]',
+  soft: 'bg-brand-soft text-ink hover:bg-[#ffd9c4]',
+  ghost: 'hover:bg-cream',
 }
-export const btn = (kind: keyof typeof kinds = 'primary', className = '') =>
-  cx('inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-6 font-semibold transition duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-45', kinds[kind], className)
+export type Kind = keyof typeof kinds
+export const btn = (kind: Kind = 'primary', className = '') =>
+  cx('inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold whitespace-nowrap transition duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-45', kinds[kind], className)
 
-export const Button = ({ kind, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof kinds }) => <button type="button" {...p} className={btn(kind, className)} />
+export const Button = ({ kind, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind }) => <button type="button" {...p} className={btn(kind, className)} />
+
+/** Main call to action: the arrow sits in its own coin and slides on hover. */
+export const Cta = ({ to, kind = 'primary', children, className }: { to: string; kind?: Kind; children: ReactNode; className?: string }) => (
+  <Link to={to} className={btn(kind, cx('group/cta min-h-14 !pr-2 !pl-7 text-[17px]', className))}>
+    {children}
+    <span className={cx('ml-2 grid size-10 place-items-center overflow-hidden rounded-full transition', kind === 'dark' ? 'bg-brand text-ink' : 'bg-ink text-white')}><ArrowRight className="size-5 transition duration-300 group-hover/cta:translate-x-0.5 group-hover/cta:-rotate-45" /></span>
+  </Link>
+)
 
 export const IconButton = ({ label, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => (
   <button type="button" aria-label={label} title={label} {...p} className={cx('grid size-11 shrink-0 place-items-center rounded-full bg-white transition hover:bg-cream active:scale-95', className)} />
@@ -39,89 +75,117 @@ export function FavButton({ id, name, className }: { id: string; name: string; c
   const on = favs.includes(id)
   return (
     <IconButton label={on ? `Remove ${name} from favourites` : `Save ${name} to favourites`} aria-pressed={on} onClick={() => toggleFav(id)} className={cx('shadow-card', className)}>
-      <Heart className={cx('size-5 transition', on && 'scale-110 fill-brand text-brand')} />
+      <Heart key={String(on)} className={cx('size-5', on && 'bump fill-brand text-brand')} />
     </IconButton>
   )
 }
 
 export function Stepper({ qty, onChange, small, removable }: { qty: number; onChange: (n: number) => void; small?: boolean; removable?: boolean }) {
-  const b = cx('grid place-items-center rounded-[10px] transition hover:bg-cream active:scale-90 disabled:opacity-35', small ? 'size-10' : 'size-12')
+  const b = cx('grid place-items-center rounded-full transition hover:bg-brand-soft active:scale-90 disabled:opacity-35 disabled:hover:bg-transparent', small ? 'size-10' : 'size-12')
   return (
-    <div className="inline-flex shrink-0 items-center rounded-ctl border-[1.5px] border-line bg-white">
+    <div className="inline-flex shrink-0 items-center rounded-full border-[1.5px] border-line bg-white p-0.5">
       <button type="button" className={b} aria-label={removable && qty === 1 ? 'Remove item' : 'One less'} disabled={!removable && qty <= 1} onClick={() => onChange(qty - 1)}>
         {removable && qty === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
       </button>
-      <span className="num w-7 translate-y-px text-center text-lg" aria-live="polite">{qty}</span>
+      <span className="num w-7 text-center" aria-live="polite">{qty}</span>
       <button type="button" className={b} aria-label="One more" onClick={() => onChange(qty + 1)}><Plus className="size-4" /></button>
     </div>
   )
 }
 
 /* ---------- Small pieces ---------- */
-export const Rating = ({ value, count }: { value: number; count?: number }) => (
-  <span className="inline-flex items-center gap-1 text-sm font-semibold"><Star className="size-4 fill-brand text-brand" aria-hidden="true" />{value.toFixed(1)}{count != null && <span className="font-normal text-mute">({count.toLocaleString('en-US')})</span>}</span>
+export const Rating = ({ value, count, className }: { value: number; count?: number; className?: string }) => (
+  <span className={cx('inline-flex items-center gap-1 text-sm font-semibold', className)}><Star className="size-4 fill-sun text-sun" aria-hidden="true" />{value.toFixed(1)}{count != null && <span className="font-normal text-mute">({count.toLocaleString('en-US')})</span>}</span>
 )
 
 export const Chip = ({ on, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean }) => (
-  <button type="button" aria-pressed={on} {...p} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-[15px] font-medium whitespace-nowrap transition active:scale-[.97]', on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink', className)} />
+  <button type="button" aria-pressed={on} {...p} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4.5 text-[15px] font-medium whitespace-nowrap transition active:scale-[.97]', on ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink', className)} />
 )
 
-export const SectionHead = ({ title, sub, to, link }: { title: string; sub?: string; to?: string; link?: string }) => (
-  <div className="mb-6 flex items-end justify-between gap-6 md:mb-8">
+export const TextLink = ({ to, children, light }: { to: string; children: ReactNode; light?: boolean }) => (
+  <Link to={to} className={cx('group/l inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold', light && 'text-white')}>{children}<ArrowRight className="size-[18px] text-brand transition group-hover/l:translate-x-1" /></Link>
+)
+
+export const SectionHead = ({ title, sub, to, link, center, light }: { title: string; sub?: string; to?: string; link?: string; center?: boolean; light?: boolean }) => (
+  <div className={cx('mb-7 gap-6 md:mb-10', center ? 'text-center' : 'flex items-end justify-between')}>
     <div>
-      <h2 className="display text-[32px] md:text-[44px]">{title}</h2>
-      {sub && <p className="mt-2 max-w-[52ch] text-ink-soft">{sub}</p>}
+      <h2 className="display text-[30px] md:text-[46px]">{title}</h2>
+      {sub && <p className={cx('mt-3 max-w-[56ch] md:text-lg', center && 'mx-auto', light ? 'text-white/75' : 'text-ink-soft')}>{sub}</p>}
     </div>
-    {to && <Link to={to} className="group/l inline-flex min-h-11 shrink-0 items-center font-semibold"><span className="border-b-2 border-brand pb-0.5 transition group-hover/l:border-ink">{link}</span></Link>}
+    {to && link && <TextLink to={to} light={light}>{link}</TextLink>}
   </div>
 )
 
 export function Tick({ on, round }: { on: boolean; round?: boolean }) {
-  return <span aria-hidden="true" className={cx('grid size-6 shrink-0 place-items-center border-2 transition', round ? 'rounded-full' : 'rounded-[7px]', on ? 'border-brand bg-brand text-ink' : 'border-[#c9c5bd] bg-white')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
+  return <span aria-hidden="true" className={cx('grid size-6 shrink-0 place-items-center border-2 transition', round ? 'rounded-full' : 'rounded-lg', on ? 'border-brand bg-brand text-ink' : 'border-[#c9c5bd] bg-white')}>{on && <Check className="size-4" strokeWidth={3} />}</span>
 }
 
-export function Field({ label, hint, className, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) {
+/** Labelled input. Pass `check` to validate on blur; it returns a message, or nothing when the value is fine. */
+export function Field({ label, hint, className, check, onBlur, onChange, ...p }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; check?: (v: string) => string | undefined }) {
   const id = useId()
+  const [error, setError] = useState<string>()
   return (
     <div className={className}>
       <div className="mb-1.5 flex justify-between gap-3 text-[15px]"><label htmlFor={id} className="font-semibold">{label}</label>{hint}</div>
-      <input id={id} className="field" {...p} />
+      <input id={id} ref={(el) => el?.setCustomValidity((el.value && check?.(el.value)) || '')} className="field" aria-invalid={!!error} aria-describedby={error ? id + 'e' : undefined}
+        onBlur={(e) => { if (e.target.value) setError(check?.(e.target.value)); onBlur?.(e) }}
+        onInvalid={(e) => { e.preventDefault(); const t = e.currentTarget; setError(t.value ? check?.(t.value) ?? t.validationMessage : `${label} is needed here.`); if (t.form?.querySelector(':invalid') === t) t.focus() }}
+        onChange={(e) => { e.target.setCustomValidity((e.target.value && check?.(e.target.value)) || ''); setError(undefined); onChange?.(e) }} {...p} />
+      {error && <p id={id + 'e'} role="alert" className="mt-1.5 text-sm font-medium text-[#b22713]">{error}</p>}
     </div>
   )
 }
+export const isEmail = (v: string) => (/^\S+@\S+\.\S+$/.test(v) ? undefined : 'That does not look like an email. Try name@example.com.')
 
 export function Toggle({ label, note, start }: { label: string; note: string; start?: boolean }) {
   const [on, setOn] = useState(!!start)
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center justify-between gap-6 py-4 text-left">
+    <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)} className="flex w-full items-center justify-between gap-6 py-4.5 text-left">
       <span><span className="block font-semibold">{label}</span><span className="block text-sm text-mute">{note}</span></span>
       <span className={cx('flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition', on ? 'bg-leaf' : 'bg-[#cfcbc3]')}><span className={cx('size-6 rounded-full bg-white shadow transition-transform', on && 'translate-x-5')} /></span>
     </button>
   )
 }
 
-/* ---------- Sheet: dialog on desktop, bottom sheet on phones ---------- */
-export function Sheet({ open, onClose, title, children, foot }: { open: boolean; onClose: () => void; title: string; children: ReactNode; foot?: ReactNode }) {
+export const Empty = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
+  <div className="paper-print grid justify-items-center rounded-[28px] bg-cream px-6 py-16 text-center md:py-24">
+    <span className="grid size-24 place-items-center rounded-full bg-white text-brand shadow-card"><Hat className="w-14" /></span>
+    <h2 className="display mt-6 text-[30px] md:text-[38px]">{title}</h2><p className="mt-3 max-w-[38ch] text-ink-soft">{text}</p>
+    {children && <div className="mt-7 flex flex-wrap justify-center gap-3">{children}</div>}
+  </div>
+)
+
+/** Shown while a page's code is on its way. */
+export const PageSkeleton = () => (
+  <div className="wrap py-10 md:py-16" role="status" aria-label="Loading">
+    <div className="skeleton h-12 w-3/5 max-w-md rounded-2xl" /><div className="skeleton mt-4 h-5 w-2/5 max-w-xs rounded-full" />
+    <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="overflow-hidden rounded-card bg-white p-3"><div className="skeleton aspect-[5/4] rounded-2xl" /><div className="skeleton mt-4 h-5 w-4/5 rounded-full" /><div className="skeleton mt-2 h-4 w-1/2 rounded-full" /><div className="skeleton mt-6 h-10 w-full rounded-full" /></div>)}</div>
+  </div>
+)
+
+/* ---------- Dialogs ---------- */
+export function Sheet({ open, onClose, title, side, bare, children, foot }: { open: boolean; onClose: () => void; title: string; side?: 'right' | 'top'; bare?: boolean; children: ReactNode; foot?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
-    if (open && !el.open) el.showModal()
-    if (!open && el.open) el.close()
+    if (!open) { if (el.open) el.close(); return }
+    if (!el.open) el.showModal()
+    document.documentElement.style.overflow = 'hidden'
+    return () => { document.documentElement.style.overflow = '' }
   }, [open])
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
-      <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line sm:hidden" />
-      <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-3 sm:px-7 sm:pt-6">
-        <h2 className="display text-[28px]">{title}</h2>
+    <dialog ref={ref} className="sheet" data-side={side} aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      {!side && <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line sm:hidden" />}
+      {!bare && <div className="flex items-center justify-between gap-4 px-5 pt-3 pb-3 sm:px-7 sm:pt-6">
+        <h2 className="display text-[26px]">{title}</h2>
         <IconButton label="Close" onClick={onClose} className="-mr-2"><X className="size-5" /></IconButton>
-      </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-7">{children}</div>
-      {foot && <div className="shrink-0 border-t border-line px-5 py-4 sm:px-7">{foot}</div>}
+      </div>}
+      <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain', !bare && 'px-5 pb-6 sm:px-7')}>{children}</div>
+      {foot && <div className="shrink-0 border-t border-line px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:px-7">{foot}</div>}
     </dialog>
   )
 }
 
-/* ---------- Dropdown ---------- */
 export function Dropdown({ label, trigger, className, panelClass, children }: { label: string; trigger: ReactNode; className?: string; panelClass?: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -135,10 +199,10 @@ export function Dropdown({ label, trigger, className, panelClass, children }: { 
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)} className={className}>{trigger}</button>
-      <div className={cx('absolute top-[calc(100%+8px)] right-0 z-50 min-w-56 origin-top-right rounded-card border border-line bg-white p-2 shadow-lift transition duration-150', open ? 'visible opacity-100' : 'invisible -translate-y-1 scale-[.98] opacity-0', panelClass)}>
+      <div className={cx('absolute top-[calc(100%+10px)] right-0 z-50 min-w-60 origin-top-right rounded-card border border-line bg-white p-2 shadow-lift transition duration-200', open ? 'visible opacity-100' : 'invisible -translate-y-2 scale-[.97] opacity-0', panelClass)}>
         {children(() => setOpen(false))}
       </div>
     </div>
   )
 }
-export const menuItem = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium transition hover:bg-cream'
+export const menuItem = 'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-left text-[15px] font-medium transition hover:bg-cream'

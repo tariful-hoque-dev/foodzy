@@ -13,9 +13,23 @@ export const Badge = (p: { className?: string; x?: number; y?: number; width?: n
   <svg viewBox="0 0 775 775" aria-hidden="true" {...p}><circle cx="387.5" cy="387.5" r="387.5" fill="#000" /><path fill="#fd671a" fillRule="evenodd" d={HAT} /></svg>
 )
 
-export const Logo = ({ light }: { light?: boolean }) => (
-  <Link to="/" aria-label="FOODZY home" className="inline-flex shrink-0 items-center gap-2.5 rounded-lg">
-    <Badge className="size-11" />
-    <span className={light ? 'display translate-y-[2px] text-[28px] text-white' : 'display translate-y-[2px] text-[28px]'}>FOODZY</span>
+/**
+ * FOODZY lettering, drawn with one even stroke like the hat outline.
+ * The two O's are plates that overlap; the second one is in the brand orange.
+ */
+export const Wordmark = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 262 60" className={className} fill="none" stroke="currentColor" strokeWidth="11.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 53V7h29M7 31h23" />
+    <circle cx="65" cy="30" r="23" />
+    <circle cx="101" cy="30" r="23" stroke="#fd671a" />
+    <path d="M81.300 42a23 23 0 0 1-9.500 10" />
+    <path d="M140 7h9a23 23 0 0 1 0 46h-9zM186 7h28l-28 46h29M225 7l15 23 15-23M240 30v23" />
+  </svg>
+)
+
+export const Logo = ({ light, compact }: { light?: boolean; compact?: boolean }) => (
+  <Link to="/" aria-label="FOODZY home" className="group inline-flex shrink-0 items-center gap-2.5 rounded-xl">
+    <Badge className="size-11 transition duration-300 group-hover:-rotate-12" />
+    <Wordmark className={`${compact ? 'h-[19px]' : 'h-[22px]'} w-auto ${light ? 'text-white' : 'text-ink'}`} />
   </Link>
 )
