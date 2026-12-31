@@ -30,7 +30,7 @@ export default function Auth({ mode }: { mode: keyof typeof copy }) {
   const [sent, setSent] = useState(false)
   const [pass, setPass] = useState('')
   const strength = Math.min(4, [pass.length >= 8, /[A-Z]/.test(pass), /\d/.test(pass), /[^\w\s]/.test(pass)].filter(Boolean).length)
-  const submit = (e: FormEvent) => { e.preventDefault(); if (mode === 'forgot') return setSent(true); setSignedIn(true); say(mode === 'login' ? 'Welcome back, Samia' : 'Your account is ready'); go('/') }
+  const submit = (e: FormEvent) => { e.preventDefault(); if (mode === 'forgot') return setSent(true); setSignedIn(true); say(mode === 'login' ? 'Welcome back' : 'Your account is ready'); go('/') }
   return (
     <main className="relative grid min-h-dvh lg:grid-cols-[1.08fr_1fr]">
       <ThemeButton className="!absolute top-5 right-5 z-20 shadow-card" />
@@ -51,7 +51,7 @@ export default function Auth({ mode }: { mode: keyof typeof copy }) {
           ) : <>
             <h1 className="display text-[34px] lg:text-[42px]">{c.title}</h1><p className="mt-3 text-ink-soft">{c.sub}</p>
             <form onSubmit={submit} className="mt-7 space-y-4">
-              {mode === 'signup' && <Field label="Full name" placeholder="Samia Rahman" autoComplete="off" required />}
+              {mode === 'signup' && <Field label="Full name" placeholder="Your full name" autoComplete="off" required />}
               <Field label="Email" type="email" placeholder="you@example.com" autoComplete="off" required check={isEmail} />
               {mode === 'signup' && <Field label="Phone" type="tel" placeholder="01700 000 000" autoComplete="off" check={isPhone} />}
               {mode !== 'forgot' && <div className="relative"><Field label="Password" type={show ? 'text' : 'password'} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} autoComplete="off" required minLength={mode === 'signup' ? 8 : undefined} check={mode === 'signup' ? isLong : undefined} onChange={(e) => setPass(e.target.value)} hint={mode === 'login' && <Link to="/forgot" className="-my-2.5 py-2.5 font-semibold text-brand-deep underline-offset-4 hover:underline">Forgot password?</Link>} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute top-[34px] right-1.5 grid size-11 place-items-center rounded-full bg-card text-mute hover:text-ink">{show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</button>

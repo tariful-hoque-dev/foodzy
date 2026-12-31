@@ -157,7 +157,7 @@ export const places = [
   { id: 'ma', label: 'Ma’s place', line: 'Block C, Lane 3, Mirpur 10', note: 'Call before arriving' },
 ]
 
-export const person = { name: 'Samia Rahman', email: 'samia@example.com', phone: '01700 000 000', since: 'March 2025' }
+export const person = { name: 'User', email: 'user@example.com', phone: '01700 000 000', since: 'March 2025' }
 
 export const pastOrders = [
   { token: 132, when: 'Sat 26 Dec, 8:14 PM', rest: 'kacha-lonka', items: ['charcoal-seekh', 'chicken-tikka'], total: 785, status: 'Delivered' },

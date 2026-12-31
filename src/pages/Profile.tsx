@@ -39,7 +39,7 @@ export default function Profile() {
   return (
     <div className="pb-28 md:pb-24">
       <section className="relative overflow-hidden bg-hero"><div aria-hidden="true" className="checker absolute -top-24 -right-16 size-[420px] rotate-12 [--a:var(--color-check-hero)] [--s:34px]" /><div className="wrap relative flex items-center gap-4 py-6 md:gap-7 md:py-12">
-        <span className="num grid size-20 shrink-0 place-items-center rounded-full bg-solid text-on-solid text-[29px] md:size-28 md:text-[40px]"><span className="translate-y-0.5">SR</span></span>
+        <span className="num grid size-20 shrink-0 place-items-center rounded-full bg-solid text-on-solid text-[29px] md:size-28 md:text-[40px]"><span className="translate-y-0.5">U</span></span>
         <div className="min-w-0"><h1 className="display text-[29px] md:text-[47px]">{person.name}</h1><p className="mt-1 md:text-lg">Eating with us since {person.since}</p></div>
         <dl className="ml-auto hidden gap-10 text-right lg:flex">{[['Orders', '38'], ['Balance', '৳240'], ['Favourites', String(favs.length)]].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt>{k}</dt><dd className="num text-[37px] leading-none">{v}</dd></div>)}</dl>
       </div></section>
